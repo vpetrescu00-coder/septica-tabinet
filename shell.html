@@ -29,6 +29,7 @@
       <div class="pick" role="radiogroup" aria-label="Alege jocul">
         <button type="button" role="radio" aria-checked="true" id="pick-septica">Șeptică</button>
         <button type="button" role="radio" aria-checked="false" id="pick-tabinet">Tabinet</button>
+        <button type="button" role="radio" aria-checked="false" id="pick-toci">Toci</button>
       </div>
       <label class="field" for="name">Numele tău
         <input id="name" type="text" maxlength="14" autocomplete="nickname" placeholder="ex. Andrei">
@@ -134,6 +135,18 @@
         </ol>
         <p><strong>Puncte:</strong> fiecare as, rege, damă, valet și 10 valorează 1 punct. 10 de romb valorează 2, iar 2 de treflă 1. Cine are cele mai multe cărți primește 3 puncte, iar la egalitate nu le ia nimeni. Fiecare tablă: 1 punct.</p>
         <p><strong>În 4</strong> se joacă 2 contra 2. În 3 joacă fiecare pentru el, iar la ultima împărțire primiți câte 4 cărți.</p>
+      </div>
+      <div id="rules-toci" hidden>
+        <ol>
+          <li>Se joacă în 2–6 jucători, cu 52 de cărți, fără jokeri. Pachetul stă în mijlocul mesei. Fiecare joacă pentru el.</li>
+          <li>Pe rând, fiecare trage câte o carte din pachet.</li>
+          <li>Lângă pachet e <strong>zona principală</strong>: un singur șir crescător, de la As la rege (A, 2, 3 … 10, J, Q, K). După rege șirul se strânge și începe din nou cu As.</li>
+          <li>Zona principală are întâietate: dacă cartea trasă merge acolo, trebuie pusă acolo. Apoi mai tragi una.</li>
+          <li>Altfel, poți pune cartea trasă pe pachetul altui jucător, dacă e cu unu mai mare decât cartea lui de sus (de exemplu, un 3 peste un 2). Apoi mai tragi una.</li>
+          <li>Dacă nu o pui nicăieri, cartea merge pe pachetul tău și trece rândul.</li>
+          <li>Când cartea de sus de pe pachetul tău merge în zona principală, o pui acolo înainte să tragi.</li>
+          <li>După ce se termină pachetul din mijloc, câștigă primul care rămâne fără cărți. Dacă nimeni nu mai poate muta, câștigă cel cu cele mai puține cărți.</li>
+        </ol>
       </div>
       <div id="rules-septica">
       <ol>

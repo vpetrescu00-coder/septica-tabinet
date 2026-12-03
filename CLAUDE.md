@@ -12,13 +12,14 @@ Joc cu boți local sau online cu prietenii, prin mese cu cod de 4 litere. Interf
 | `_svg.txt` | Simbolurile culorilor (pică, inimă, romb, treflă) |
 | `engine.js` | Regulile de Șeptică + bot (`Engine`) |
 | `tabinet.js` | Regulile de Tabinet + bot (`Tab`) |
+| `toci.js` | Regulile de Toci + bot (`Toci`); test: `node test_toci.js` |
 | `ui.js` | Interfața, rețeaua, mesele, cronometre, mesaje, deconectare |
 | `build.py` | Asamblează totul în `site/index.html` |
 | `site/` | Ce se urcă pe internet: `index.html`, `sw.js`, `manifest.webmanifest`, pictograme, `CITESTE.txt` |
 | `test_engine.js`, `test_tab.js` | Simulări de reguli (Node) |
 | `e2e*.py` | Teste în browser (Playwright, Chrome), pe modul de probă `?demo=1` |
 
-Comenzi: `python3 build.py` · `node test_engine.js` · `node test_tab.js` · `python3 e2e.py` (și e2e2…e2e5).
+Comenzi: `python3 build.py` (pe Windows: `py -3 build.py`) · `node test_engine.js` · `node test_tab.js` · `node test_toci.js` · `python3 e2e.py` (și e2e2…e2e5).
 `site/index.html` e generat: se modifică sursele, apoi se rulează `build.py`.
 
 ## Regulile casei (cerute de utilizator)
@@ -37,6 +38,16 @@ Tabinet:
 - Valori: 2–10, valet 12, damă 13, rege 14, as 1 sau 11. Luatul nu e obligatoriu; se pot lua mai multe grupe.
 - Puncte: A, K, Q, J, 10 = 1; 10 de romb = 2; 2 de treflă = 1; cele mai multe cărți = 3 (la egalitate nimeni); tablă = 1.
 - Ultima carte a turei nu face tablă. Cărțile rămase merg la ultimul care a luat (alegere a asistentului, neconfirmată de utilizator).
+
+Toci (adăugat 2026-12-03):
+- 2–6 jucători, fiecare pentru el. 52 de cărți fără jokeri, pachetul în mijloc; fiecare trage câte o carte pe rând.
+- Zona principală: un singur șir A→K (orice culoare); după K se strânge și reîncepe cu As. Are întâietate: dacă o carte merge acolo, trebuie pusă acolo.
+- Cartea trasă se poate pune pe mini-pachetul altui jucător doar dacă e cu unu mai mare decât cartea lui de sus. Altfel merge pe pachetul tău și trece rândul.
+- Câștigă primul care scapă de cărți.
+- Alegeri ale asistentului, neconfirmate de utilizator: după o carte pusă în zona principală sau pe altul tragi din nou;
+  pe alții se pune doar cartea abia trasă (cea de pe pachetul tău merge doar în zona principală — altfel doi jucători își pasau aceeași carte la nesfârșit);
+  după ce se golește pachetul, dacă nimeni nu mai poate muta un tur întreg, câștigă cel cu cele mai puține cărți.
+  În simulări, aproape nicio partidă nu se termină prin golirea pachetului propriu — de întrebat utilizatorul dacă la final se joacă din propriul pachet (întors), ca să se poată „scăpa”.
 
 Comune:
 - Boți (normali / ușori), adăugați de gazdă până la locurile maxime (6 la Șeptică, 4 la Tabinet).

@@ -8,8 +8,13 @@
   const TNAME = { 1: 'As', 2: 'Doi', 3: 'Trei', 4: 'Patru', 5: 'Cinci', 6: 'Șase', 7: 'Șapte', 8: 'Opt', 9: 'Nouă', 10: 'Zece', 12: 'Valet', 13: 'Damă', 14: 'Rege' };
   const TARGETS = {
     septica: [[0, 'Partide libere'], [2, 'Până la 2 partide câștigate'], [3, 'Până la 3 partide câștigate'], [5, 'Până la 5 partide câștigate']],
-    tabinet: [[0, 'O singură tură'], [51, 'Până la 51 de puncte'], [101, 'Până la 101 puncte']]
+    tabinet: [[0, 'O singură tură'], [51, 'Până la 51 de puncte'], [101, 'Până la 101 puncte']],
+    toci: [[0, 'Partide libere'], [3, 'Până la 3 partide câștigate'], [5, 'Până la 5 partide câștigate']]
   };
+  const KINDS = ['septica', 'tabinet', 'toci'];
+  const KIND_NAME = { septica: 'Șeptică', tabinet: 'Tabinet', toci: 'Toci' };
+  const OLABEL = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' };
+  const ONAME = { 1: 'As', 2: 'Doi', 3: 'Trei', 4: 'Patru', 5: 'Cinci', 6: 'Șase', 7: 'Șapte', 8: 'Opt', 9: 'Nouă', 10: 'Zece', 11: 'Valet', 12: 'Damă', 13: 'Rege' };
   const CODE_CHARS = 'ABCDEFGHJKLMNPRSTUVXZ';
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const params = new URLSearchParams(location.search);
@@ -129,10 +134,11 @@
   // ---------- Starea aplicației ----------
   let net = null, code = null, room = null, prev = null, unsub = null;
   let timer = null, lastFocus = null;
-  let kind = store.get('septica-joc') === 'tabinet' ? 'tabinet' : 'septica';     // jocul ales pe prima pagină
+  let kind = KINDS.includes(store.get('septica-joc')) ? store.get('septica-joc') : 'septica';     // jocul ales pe prima pagină
   let sel = null, take = new Set(), selMv = -1, tabShown = new Set();
   const isTab = r => !!r && r.kind === 'tabinet';
-  const rulesOf = r => (isTab(r) ? Tab : Engine);
+  const isToci = r => !!r && r.kind === 'toci';
+  const rulesOf = r => (isTab(r) ? Tab : isToci(r) ? Toci : Engine);
   const maxSeats = r => (isTab(r) ? 4 : 6);
   let lastJson = '';
   let present = null, stopPresence = null, awayTimer = null, away = {}, kicked = {};
@@ -151,12 +157,9 @@
   const fail = msg => { $('home-err').textContent = msg; };
 
   function showKind(k) {
-    const tab = k === 'tabinet';
-    $('mark').textContent = tab ? 'Tabinet' : 'Șeptică';
-    document.title = tab ? 'Tabinet' : 'Șeptică';
-    $('pick-septica').setAttribute('aria-checked', String(!tab));
-    $('pick-tabinet').setAttribute('aria-checked', String(tab));
-    $('rules-septica').hidden = tab; $('rules-tabinet').hidden = !tab;
+    $('mark').textContent = KIND_NAME[k];
+    document.title = KIND_NAME[k];
+    for (const x of KINDS) { $('pick-' + x).setAttribute('aria-checked', String(x === k)); $('rules-' + x).hidden = x !== k; }
   }
 
   function show(id) {
@@ -216,7 +219,7 @@
     watchAway();
     if (r.status === 'lobby') { show('lobby'); renderLobby(); clearTimeout(timer); clearInterval(clockTimer); clockTimer = null; seenSay = r.sayN || 0; return; }
     show('game');
-    if (isTab(r)) renderTab(); else renderGame();
+    renderAny();
     showSays(r);
     $('say-wrap').hidden = !r.online;
     if (r.status !== 'playing') { clearInterval(clockTimer); clockTimer = null; $('clock').hidden = true; }
@@ -285,7 +288,7 @@
     if (!R.ALLOWED.includes(n)) return false;
     if (!r.tally || r.tally.n !== n || matchDone(r)) r.tally = { n, w: Array(R.teamsFor(n)).fill(0), pts: Array(R.teamsFor(n)).fill(0), d: 0 };
     r.deal = (r.deal || 0) + 1;
-    r.game = isTab(r) ? Tab.newDeal(n, r.deal % n) : Engine.newDeal(n, r.deal % n, Math.random, r.mode === 'chaos');
+    r.game = isTab(r) ? Tab.newDeal(n, r.deal % n) : isToci(r) ? Toci.newDeal(n, r.deal % n) : Engine.newDeal(n, r.deal % n, Math.random, r.mode === 'chaos');
     r.status = 'playing';
   }
 
@@ -366,17 +369,25 @@
       2: 'În 2: unu la unu, patru împărțiri de câte 6 cărți.',
       3: 'În 3: fiecare pentru el. La ultima împărțire primiți câte 4 cărți.',
       4: 'În 4: 2 contra 2. Coechipierii stau față în față.'
+    },
+    toci: {
+      1: 'E nevoie de cel puțin doi la masă. Cheamă un prieten sau adaugă un bot.',
+      2: 'Toci: fiecare pentru el, până la 6 jucători.',
+      3: 'Toci: fiecare pentru el, până la 6 jucători.',
+      4: 'Toci: fiecare pentru el, până la 6 jucători.',
+      5: 'Toci: fiecare pentru el, până la 6 jucători.',
+      6: 'Toci: fiecare pentru el. Masa e plină.'
     }
   };
 
   function renderLobby() {
-    const r = room, n = r.players.length, host = isHost(r), teams = n === 4 || n === 6, R = rulesOf(r), k = r.kind || 'septica';
+    const r = room, n = r.players.length, host = isHost(r), teams = !isToci(r) && (n === 4 || n === 6), R = rulesOf(r), k = r.kind || 'septica';
     $('lobby-online').hidden = !r.online;
     if (r.online) {
       $('lobby-code').textContent = r.code;
       $('lobby-link').value = location.origin + location.pathname + '?masa=' + r.code;
     }
-    $('lobby-count').textContent = `${isTab(r) ? 'Tabinet' : 'Șeptică'} · jucători (${n} din ${maxSeats(r)})`;
+    $('lobby-count').textContent = `${KIND_NAME[k]} · jucători (${n} din ${maxSeats(r)})`;
     const list = $('lobby-players');
     list.textContent = '';
     r.players.forEach((p, i) => {
@@ -397,11 +408,11 @@
       }
       list.append(li);
     });
-    $('lobby-info').textContent = (LOBBY_INFO[k][n] || '') + (!isTab(r) && r.mode === 'chaos' && R.ALLOWED.includes(n) ? ` Chaos: fiecare primește ${(Engine.wild8For(n) ? 30 : 32) / n} cărți de la început.` : '');
+    $('lobby-info').textContent = (LOBBY_INFO[k][n] || '') + (k === 'septica' && r.mode === 'chaos' && R.ALLOWED.includes(n) ? ` Chaos: fiecare primește ${(Engine.wild8For(n) ? 30 : 32) / n} cărți de la început.` : '');
     $('host-actions').hidden = !host;
     $('lobby-wait').hidden = host;
     $('btn-bot').disabled = n >= maxSeats(r);
-    $('btn-shuffle').disabled = n < 3;
+    $('btn-shuffle').disabled = n < (isToci(r) ? 2 : 3);
     $('btn-start').disabled = !R.ALLOWED.includes(n);
     if ($('opt-target').dataset.kind !== k) {
       $('opt-target').textContent = ''; $('opt-target').dataset.kind = k;
@@ -409,7 +420,7 @@
     }
     $('opt-target').value = String(r.target || 0); $('opt-target').disabled = !host;
     $('opt-bots').value = r.botLevel || 'normal'; $('opt-bots').disabled = !host;
-    $('opt-mode-wrap').hidden = isTab(r); $('opt-mode').value = r.mode === 'chaos' ? 'chaos' : 'clasic'; $('opt-mode').disabled = !host;
+    $('opt-mode-wrap').hidden = k !== 'septica'; $('opt-mode').value = r.mode === 'chaos' ? 'chaos' : 'clasic'; $('opt-mode').disabled = !host;
   }
 
   // ---------- Jocul ----------
@@ -631,7 +642,7 @@
   function renderGame() {
     const st = room.game, me = seatOf(room);
     if (shownDeal !== room.deal) { shownDeal = room.deal; handShown = new Set(); trickShown = new Set(); }
-    $('score').classList.remove('tabsc');
+    $('score').classList.remove('tabsc', 'tocisc'); $('hand').classList.remove('toci-hand');
     renderScore(st, me); renderOpps(st, me); renderStock(st, me); renderTrick(st, me); renderHand(st, me);
     $('status').textContent = statusText(st, me);
     const p = prev && prev.game;
@@ -665,7 +676,7 @@
 
     // Scor: punctele sigure de până acum; bonusul pentru cele mai multe cărți vine la final.
     const live = Tab.live(st), box = $('score'), t = room.tally;
-    box.textContent = '';
+    box.textContent = ''; box.classList.remove('tocisc'); $('hand').classList.remove('toci-hand');
     box.classList.toggle('three', st.n === 3); box.classList.toggle('teams', st.n >= 4); box.classList.add('tabsc');
     const line = k => [st.n >= 4 ? membersOf(st, k, me) : '', `${st.won[k].length} cărți · ${st.tabl[k]} ${st.tabl[k] === 1 ? 'tablă' : 'table'}`, room.target && t ? `total ${t.pts[k]}` : ''].filter(Boolean).join(' · ');
     if (st.n === 3) for (let k = 0; k < 3; k++) { const s3 = (me + k) % 3; box.append(sideEl(teamLabel(st, s3, me), live[s3], 'you', line(s3))); }
@@ -775,7 +786,169 @@
     if ($('result').hidden) { $('result').hidden = false; if (isHost(room)) $('btn-again').focus(); }
   }
 
+  // ---------- Toci: masa ----------
+  const oName = c => (OLABEL[c.r] || c.r) + SUIT_CH[c.s];
+  const oNeed = st => { const r = Toci.need(st); return OLABEL[r] || String(r); };
+
+  function oCard(card, tag) {
+    const el = document.createElement(tag);
+    el.className = 'card ' + (card.s === 'h' || card.s === 'd' ? 'red' : 'black');
+    el.innerHTML = `<span class="idx"><b>${OLABEL[card.r] || card.r}</b>${suit(card.s)}</span><span class="pip">${suit(card.s)}</span>`;
+    el.setAttribute('aria-label', `${ONAME[card.r]} ${SUIT_NAME[card.s]}`);
+    if (tag === 'div') el.setAttribute('role', 'img');
+    if (tag === 'button') el.type = 'button';
+    return el;
+  }
+
+  function tociDo(m) {
+    if (!room || !isToci(room) || !room.game) return;
+    const me = seatOf(room);
+    move(room.game.mv, (s, r) => {
+      if (s.turn !== me || !Toci.allowed(s, m)) return false;
+      Toci.apply(s, m); tociOver(s, r);
+    });
+  }
+
+  function tociOver(s, r) {
+    if (s.phase !== 'over') return;
+    r.status = 'over';
+    if (s.winner.length === 1) r.tally.w[s.winner[0]]++; else r.tally.d++;
+  }
+
+  function tociLast(st, me) {
+    const l = st.last;
+    if (!l) return 'Pachetul e în mijloc. Trageți pe rând câte o carte.';
+    const who = l.by === me ? 'Ai' : nameOf(l.by) + ' a';
+    if (l.type === 'draw') return `${who} tras o carte.`;
+    if (l.type === 'main') return `${who} pus ${oName(l.card)} în zona principală.` + (l.full ? ' Șirul s-a completat până la rege!' : '');
+    if (l.type === 'give') return `${who} pus ${oName(l.card)} pe pachetul ${l.to === me ? 'tău' : 'lui ' + nameOf(l.to)}.`;
+    if (l.type === 'keep') return `${who} pus ${oName(l.card)} pe pachetul ${l.by === me ? 'tău' : 'propriu'}.`;
+    return `${l.by === me ? 'Ai' : nameOf(l.by) + ' a'} trecut rândul.`;
+  }
+
+  function renderToci() {
+    const st = room.game, me = seatOf(room);
+    if (shownDeal !== room.deal) { shownDeal = room.deal; handShown = new Set(); }
+    const myTurn = room.status === 'playing' && st.phase === 'play' && st.turn === me;
+    const opts = myTurn ? Toci.options(st) : [];
+    const can = t => opts.some(o => o.type === t);
+    const canGive = seat => opts.some(o => o.type === 'give' && o.to === seat);
+
+    // Scor: câte cărți are fiecare în pachet; cine scapă primul câștigă.
+    const box = $('score'), t = room.tally;
+    box.textContent = ''; box.className = 'score tocisc';
+    const line = document.createElement('p'); line.className = 'toci-line';
+    line.textContent = `Zona principală: urmează ${oNeed(st)}` + (st.done ? ` · șiruri complete: ${st.done}` : '')
+      + (t ? ` · partide: ${st.piles.map((p, i) => `${i === me ? 'tu' : room.players[i].name} ${t.w[i] || 0}`).join(', ')}` : '');
+    box.append(line);
+
+    // Ceilalți jucători, cu cartea de sus de pe pachetul lor.
+    const ob = $('opps');
+    ob.textContent = '';
+    for (let k = 1; k < st.n; k++) {
+      const seat = (me + k) % st.n, top = Toci.top(st, seat), cnt = st.piles[seat].length;
+      const d = document.createElement('div');
+      d.id = 'seat-' + seat;
+      d.className = 'seat toci-seat' + (st.phase === 'play' && st.turn === seat ? ' turn' : '');
+      const nm = document.createElement('span'); nm.className = 'sn'; nm.textContent = nameOf(seat);
+      d.append(nm);
+      if (top) {
+        const el = oCard(top, canGive(seat) ? 'button' : 'div');
+        if (canGive(seat)) { el.classList.add('target'); el.setAttribute('aria-label', `Pune cartea pe pachetul lui ${nameOf(seat)} (${ONAME[top.r]} sus)`); el.addEventListener('click', () => tociDo({ type: 'give', to: seat })); }
+        d.append(el);
+      } else { const e = document.createElement('span'); e.className = 'toci-empty'; e.textContent = 'gol'; d.append(e); }
+      const c = document.createElement('span'); c.className = 'more'; c.textContent = cnt === 1 ? '1 carte' : `${cnt} cărți`;
+      d.append(c);
+      ob.append(d);
+    }
+
+    // Pachetul din mijloc.
+    const sk = $('stock'), n = st.deck.length;
+    sk.classList.toggle('empty', n === 0);
+    sk.classList.toggle('can-draw', can('draw'));
+    sk.disabled = !can('draw');
+    sk.setAttribute('aria-label', can('draw') ? `Trage o carte din pachet, ${n} rămase` : `Pachet, ${n} cărți`);
+    $('stock-n').textContent = n;
+    $('stock-lbl').textContent = !n ? 'pachet gol' : can('draw') ? 'trage o carte' : 'în pachet';
+
+    // Zona principală: un singur șir de la As la rege.
+    const tb = $('trick');
+    tb.textContent = ''; tb.className = 'trick tocim';
+    const mainTop = st.main.length ? st.main[st.main.length - 1] : null;
+    const mz = document.createElement(can('main') ? 'button' : 'div');
+    mz.className = 'toci-main' + (can('main') ? ' target' : '');
+    if (can('main')) { mz.type = 'button'; mz.setAttribute('aria-label', `Pune ${ONAME[Toci.need(st)]} în zona principală`); mz.addEventListener('click', () => tociDo({ type: 'main' })); }
+    if (mainTop) mz.append(oCard(mainTop, 'div'));
+    else { const e = document.createElement('span'); e.className = 'toci-slot'; e.textContent = 'A'; mz.append(e); }
+    const lb = document.createElement('span'); lb.className = 'toci-lbl'; lb.textContent = `zona principală · urmează ${oNeed(st)}`;
+    tb.append(mz, lb);
+    $('pile-info').textContent = tociLast(st, me);
+
+    // Pachetul meu și cartea trasă.
+    const hb = $('hand');
+    hb.textContent = ''; hb.className = 'hand toci-hand';
+    const mineTop = Toci.top(st, me), mineN = st.piles[me].length;
+    const pw = document.createElement('div'); pw.className = 'toci-pile';
+    if (mineTop) {
+      const own = st.turn === me && !st.held && can('main');
+      const el = oCard(mineTop, own ? 'button' : 'div');
+      if (own) { el.classList.add('target'); el.addEventListener('click', () => tociDo({ type: 'main' })); }
+      pw.append(el);
+    } else { const e = document.createElement('span'); e.className = 'toci-slot'; e.textContent = 'gol'; pw.append(e); }
+    const pl = document.createElement('span'); pl.className = 'toci-lbl'; pl.textContent = `pachetul tău · ${mineN === 1 ? '1 carte' : mineN + ' cărți'}`;
+    pw.append(pl);
+    hb.append(pw);
+    if (st.held && st.turn === me) {
+      const hw = document.createElement('div'); hw.className = 'toci-pile';
+      const el = oCard(st.held, 'div'); el.classList.add('sel');
+      if (!handShown.has(st.held.id)) el.classList.add('drawn');
+      const hl = document.createElement('span'); hl.className = 'toci-lbl'; hl.textContent = 'cartea trasă';
+      hw.append(el, hl); hb.append(hw);
+    }
+    handShown = new Set(st.held ? [st.held.id] : []);
+
+    $('btn-take').hidden = true;
+    $('btn-drop').hidden = !can('keep'); $('btn-drop').textContent = 'Pune pe pachetul tău';
+    $('btn-pass').hidden = !can('pass'); $('btn-pass').textContent = 'Treci rândul';
+
+    let msg;
+    if (st.phase === 'over') msg = 'Partida s-a încheiat.';
+    else if (!myTurn) msg = `${nameOf(st.turn)} ${st.held ? 'pune cartea trasă…' : 'e la rând…'}`;
+    else if (st.held && can('main')) msg = `Ai tras ${oName(st.held)}. Merge în zona principală, care are întâietate: atinge zona principală.`;
+    else if (st.held && opts.some(o => o.type === 'give')) msg = `Ai tras ${oName(st.held)}. O poți pune pe pachetul unui jucător care are sus ${ONAME[st.held.r - 1]}, sau pe pachetul tău.`;
+    else if (st.held) msg = `Ai tras ${oName(st.held)}. Nu merge nicăieri: pune-o pe pachetul tău.`;
+    else if (can('main')) msg = `Cartea de sus de pe pachetul tău merge în zona principală. Atinge-o.`;
+    else if (can('draw')) msg = 'E rândul tău. Apasă pe pachet ca să tragi o carte.';
+    else msg = 'Pachetul s-a terminat și nu ai ce muta. Treci rândul.';
+    $('status').textContent = msg;
+  }
+
+  function showTociResult() {
+    const st = room.game, me = seatOf(room), t = room.tally, done = matchDone(room);
+    const w = st.winner, cnt = Toci.counts(st);
+    const label = i => (i === me ? 'Tu' : nameOf(i));
+    let title;
+    if (done) { const champ = t.w.indexOf(Math.max(...t.w)); title = champ === me ? 'Ai câștigat meciul' : label(champ) + ' a câștigat meciul'; }
+    else if (w.length > 1) title = 'Egal';
+    else title = w[0] === me ? 'Ai câștigat' : label(w[0]) + ' a câștigat';
+    $('res-title').textContent = title;
+    const order = cnt.map((x, i) => i).sort((a, b) => cnt[a] - cnt[b]);
+    $('res-score').textContent = order.map(i => cnt[i]).join(' – ');
+    $('res-note').textContent = (cnt[w[0]] === 0 ? `${label(w[0])} a scăpat primul de toate cărțile.` : 'Nimeni nu mai putea muta, așa că a câștigat cine a rămas cu cele mai puține cărți.')
+      + ' Cărți rămase: ' + order.map(i => `${label(i)} ${cnt[i]}`).join(', ') + '.';
+    $('res-tally').textContent = (room.target ? `Meci până la ${room.target}: ` : 'Partide până acum: ') + cnt.map((x, i) => `${label(i)} ${t.w[i] || 0}`).join(', ') + `, egaluri ${t.d}.`;
+    $('res-break').hidden = true; $('res-log-wrap').hidden = true;
+    $('btn-again').textContent = done ? 'Meci nou' : room.target ? 'Partida următoare' : 'Partidă nouă';
+    $('btn-reshuffle').hidden = true;
+    $('res-host').hidden = !isHost(room);
+    $('res-wait').hidden = isHost(room);
+    if ($('result').hidden) { $('result').hidden = false; if (isHost(room)) $('btn-again').focus(); }
+  }
+
+  function renderAny() { if (isTab(room)) renderTab(); else if (isToci(room)) renderToci(); else renderGame(); }
+
   function botMove(s, r) {
+    if (isToci(r)) { Toci.apply(s, Toci.aiMove(s, Math.random, r.botLevel === 'easy')); tociOver(s, r); return; }
     if (isTab(r)) { const m = Tab.aiMove(s, Math.random, r.botLevel === 'easy'); Tab.play(s, m.id, m.take); tabOver(s, r); return; }
     if (s.phase === 'draw') { Engine.drawOne(s); return; }
     const m = Engine.aiMove(s, Math.random, r.botLevel === 'easy');
@@ -847,7 +1020,7 @@
       return;
     }
     if (!playing) return;
-    if (!human) { timer = setTimeout(() => move(mv, botMove), wait(tab ? 1500 : st.phase === 'draw' ? 520 : 950)); return; }
+    if (!human) { timer = setTimeout(() => move(mv, botMove), wait(tab ? 1500 : isToci(room) ? 800 : st.phase === 'draw' ? 520 : 950)); return; }
     if (st.turn === me && autoDraw) { timer = setTimeout(() => move(mv, s => { if (s.phase !== 'draw' || s.turn !== me) return false; Engine.drawOne(s); }), wait(450)); return; }
     // A trecut timpul: mutarea o face un bot. Cel în cauză acționează primul, ceilalți puțin după.
     if (room.online) timer = setTimeout(() => move(mv, botMove), Math.max(0, turnEnd - Date.now()) + (st.turn === me ? 0 : 1500));
@@ -884,6 +1057,7 @@
 
   function showResult() {
     if (isTab(room)) return showTabResult();
+    if (isToci(room)) return showTociResult();
     $('res-break').hidden = true;
     const st = room.game, me = seatOf(room), sc = Engine.score(st), mine = Engine.teamOf(st, me);
     const top = Math.max(...sc), win = sc.map((x, i) => (x === top ? i : -1)).filter(i => i >= 0);
@@ -967,7 +1141,7 @@
     $(id).addEventListener('change', () => {
       settings[k] = $(id).checked; saveSettings();
       if (k === 'sound' && settings.sound) beep();
-      if (room && room.game && room.status === 'playing') { if (isTab(room)) renderTab(); else renderGame(); schedule(); }
+      if (room && room.game && room.status === 'playing') { renderAny(); schedule(); }
     });
   });
   $('btn-settings').addEventListener('click', () => openSheet('settings'));
@@ -990,18 +1164,20 @@
   });
   $('stock').addEventListener('click', () => {
     if (!room || !room.game || isTab(room)) return;
+    if (isToci(room)) return tociDo({ type: 'draw' });
     const me = seatOf(room);
     move(room.game.mv, s => { if (s.phase !== 'draw' || s.turn !== me) return false; Engine.drawOne(s); });
   });
   $('btn-pass').addEventListener('click', () => {
     if (!room || !room.game) return;
+    if (isToci(room)) return tociDo({ type: 'pass' });
     const me = seatOf(room);
     move(room.game.mv, s => { if (s.phase !== 'continue' || s.turn !== me) return false; Engine.pass(s); });
   });
   $('btn-closed').addEventListener('click', () => leave());
   $('btn-take').addEventListener('click', () => tabPlay(true));
-  $('btn-drop').addEventListener('click', () => tabPlay(false));
-  for (const k of ['septica', 'tabinet']) $('pick-' + k).addEventListener('click', () => { kind = k; store.set('septica-joc', k); showKind(k); });
+  $('btn-drop').addEventListener('click', () => (isToci(room) ? tociDo({ type: 'keep' }) : tabPlay(false)));
+  for (const k of KINDS) $('pick-' + k).addEventListener('click', () => { kind = k; store.set('septica-joc', k); showKind(k); });
   $('btn-rules').addEventListener('click', () => openSheet('rules'));
   $('btn-rules-close').addEventListener('click', () => closeSheet('rules'));
   $('rules').addEventListener('click', e => { if (e.target === $('rules')) closeSheet('rules'); });

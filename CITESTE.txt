@@ -1,0 +1,22 @@
+SEPTICA - aplicatia
+
+Fisiere:
+  index.html             jocul (tot codul e aici, cu proiectul Firebase "septica-ee0da" deja configurat)
+  manifest.webmanifest   face posibila instalarea pe telefon
+  icon-192.png, icon-512.png   pictograma aplicatiei
+
+Pentru jocul online, in Firebase > Realtime Database > Rules trebuie sa fie regulile de mai jos (apoi Publish):
+
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['v', 'json']) && newData.child('json').isString() && newData.child('json').val().length < 30000"
+      }
+    }
+  }
+}
+
+Urcare pe internet: pe https://app.netlify.com/drop tragi tot folderul si primesti un link.

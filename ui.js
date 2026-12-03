@@ -937,7 +937,7 @@
     $('res-title').textContent = title;
     const order = cnt.map((x, i) => i).sort((a, b) => cnt[a] - cnt[b]);
     $('res-score').textContent = order.map(i => cnt[i]).join(' – ');
-    $('res-note').textContent = (cnt[w[0]] === 0 ? `${label(w[0])} a scăpat primul de toate cărțile.` : 'Nimeni nu mai putea muta, așa că a câștigat cine a rămas cu cele mai puține cărți.')
+    $('res-note').textContent = (cnt[w[0]] === 0 ? (w[0] === me ? 'Ai scăpat primul de toate cărțile.' : `${label(w[0])} a scăpat primul de toate cărțile.`) : 'Nimeni nu mai putea muta, așa că a câștigat cine a rămas cu cele mai puține cărți.')
       + ' Cărți rămase: ' + order.map(i => `${label(i)} ${cnt[i]}`).join(', ') + '.';
     $('res-tally').textContent = (room.target ? `Meci până la ${room.target}: ` : 'Partide până acum: ') + cnt.map((x, i) => `${label(i)} ${t.w[i] || 0}`).join(', ') + `, egaluri ${t.d}.`;
     $('res-break').hidden = true; $('res-log-wrap').hidden = true;

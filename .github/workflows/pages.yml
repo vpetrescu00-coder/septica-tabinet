@@ -1,31 +1,23 @@
-# Publică folderul site/ pe GitHub Pages la fiecare push pe main.
-name: Deploy site to GitHub Pages
+# La fiecare push pe main care schimba site/, copiaza folderul site/ pe ramura gh-pages,
+# de unde GitHub Pages serveste site-ul.
+name: Publica site-ul pe gh-pages
 
 on:
   push:
     branches: [main]
+    paths: ['site/**']
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
+  contents: write
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: peaceiris/actions-gh-pages@v4
         with:
-          path: site
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          publish_branch: gh-pages

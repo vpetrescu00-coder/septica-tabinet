@@ -57,13 +57,24 @@ Comune:
 
 ## Găzduire
 
-- Netlify: `classy-sable-aa22d2.netlify.app` (varianta curentă) și `effervescent-daffodil-5099aa.netlify.app` (variantă veche).
-  Probleme: insigna „Powered by Netlify” acoperă butoanele de jos; update-ul peste același site nu e clar în interfața nouă.
-- Plan: mutare pe GitHub Pages (repository public, fișierele din `site/` în rădăcină, Settings → Pages → ramura `main`).
+- **GitHub Pages (principal):** https://vpetrescu00-coder.github.io/septica-tabinet/ — repo public `vpetrescu00-coder/septica-tabinet`.
+  Pages servește ramura `gh-pages`, care conține doar fișierele din `site/`. Workflow-ul `.github/workflows/pages.yml`
+  copiază automat `site/` pe `gh-pages` la fiecare push pe `main` care schimbă ceva în `site/`.
+- Netlify (vechi, nu se mai actualizează): `classy-sable-aa22d2.netlify.app`, `effervescent-daffodil-5099aa.netlify.app`.
+
+## Actualizări — le face asistentul (cerut de utilizator)
+
+Utilizatorul a cerut ca asistentul să facă de acum toate actualizările, cap-coadă:
+1. Modifică sursele, rulează `python build.py`, apoi testele relevante (`node test_engine.js`, `node test_tab.js`, `e2e*.py` dacă e cazul).
+2. Commit pe `main` cu autorul `vpetrescu00-coder <339201876+vpetrescu00-coder@users.noreply.github.com>` (deja în config-ul local al repo-ului; nu folosi emailul personal).
+3. Push pe `origin main`. Git din linia de comandă nu are credențiale; push-ul se face din **GitHub Desktop** (unde utilizatorul e logat):
+   butonul „Push origin”. Dacă `gh auth status` arată că e logat, se poate și `git push`.
+4. Verifică după 1–2 minute că site-ul are versiunea nouă și spune-i utilizatorului linkul.
+- Nu actualiza în timpul unei partide; dacă se schimbă formatul stării mesei (`json`), anunță utilizatorul că toți trebuie să dea reload.
 
 ## De făcut
 
-1. Mutarea pe GitHub Pages (utilizatorul are cont GitHub).
+1. ~~Mutarea pe GitHub Pages~~ — făcut.
 2. Curățarea automată a meselor vechi din Firebase (cere o regulă nouă de citire/ștergere).
 3. Opțional: animație la Tabinet când cineva ia cărți; pachet Android prin PWABuilder.
 4. Netestat pe Firebase real: prezența/deconectarea, sunetul și vibrația pe telefon.

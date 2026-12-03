@@ -43,11 +43,12 @@ Toci (adăugat 2026-12-03):
 - 2–6 jucători, fiecare pentru el. 52 de cărți fără jokeri, pachetul în mijloc; fiecare trage câte o carte pe rând.
 - Zona principală: un singur șir A→K (orice culoare); după K se strânge și reîncepe cu As. Are întâietate: dacă o carte merge acolo, trebuie pusă acolo.
 - Cartea trasă se poate pune pe mini-pachetul altui jucător doar dacă e cu unu mai mare decât cartea lui de sus. Altfel merge pe pachetul tău și trece rândul.
-- Câștigă primul care scapă de cărți.
+- După ce se golește pachetul din mijloc, fiecare își întoarce pachetul propriu și trage din el (de jos în sus), după aceleași reguli; când se termină, îl întoarce din nou (confirmat de utilizator).
+- Câștigă primul care rămâne fără nicio carte (în simulări, 100% din partide se termină așa).
 - Alegeri ale asistentului, neconfirmate de utilizator: după o carte pusă în zona principală sau pe altul tragi din nou;
   pe alții se pune doar cartea abia trasă (cea de pe pachetul tău merge doar în zona principală — altfel doi jucători își pasau aceeași carte la nesfârșit);
-  după ce se golește pachetul, dacă nimeni nu mai poate muta un tur întreg, câștigă cel cu cele mai puține cărți.
-  În simulări, aproape nicio partidă nu se termină prin golirea pachetului propriu — de întrebat utilizatorul dacă la final se joacă din propriul pachet (întors), ca să se poată „scăpa”.
+  plasă de siguranță: dacă nimic nu ajunge în zona principală timp de 2× numărul de cărți rămase, câștigă cel cu cele mai puține cărți.
+- Starea: `piles` = teancul la vedere al fiecăruia, `own` = pachetul propriu întors (după golirea pachetului din mijloc).
 
 Comune:
 - Boți (normali / ușori), adăugați de gazdă până la locurile maxime (6 la Șeptică, 4 la Tabinet).

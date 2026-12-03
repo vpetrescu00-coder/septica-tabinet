@@ -17,9 +17,9 @@ const Toci = (() => {
   function newDeal(n, dealer = 0, rand = Math.random) {
     if (!ALLOWED.includes(n)) throw new Error('Toci se joacă în 2–6 jucători.');
     return {
-      g: 'toci', n, deck: newDeck(rand), piles: Array.from({ length: n }, () => []),
+      g: 'toci', n, deck: newDeck(rand), piles: Array.from({ length: n }, () => []), own: Array.from({ length: n }, () => []),
       main: [], done: 0, held: null, dealer, turn: (dealer + 1) % n,
-      phase: 'play', passes: 0, last: null, winner: null, mv: 0
+      phase: 'play', passes: 0, sinceMain: 0, last: null, winner: null, mv: 0
     };
   }
 
@@ -33,14 +33,18 @@ const Toci = (() => {
   const active = st => (st.held ? { card: st.held, from: 'held' } : (top(st, st.turn) ? { card: top(st, st.turn), from: 'pile' } : null));
 
   // Ce poate face jucătorul la rând. Zona principală are întâietate: dacă cartea merge acolo, doar acolo merge.
+  // Mesele pornite înainte de pachetul propriu nu au câmpul own.
+  const fix = st => { if (!st.own) st.own = st.piles.map(() => []); if (st.sinceMain === undefined) st.sinceMain = 0; return st; };
+
   function options(st) {
+    fix(st);
     if (st.phase !== 'play') return [];
     const a = active(st), out = [];
     if (a && fitsMain(st, a.card)) return [{ type: 'main' }];
     // Pe alții se pune doar cartea abia trasă; cea de pe pachetul tău pleacă numai în zona principală.
     if (st.held) for (let s = 0; s < st.n; s++) if (fitsOn(st, st.held, s)) out.push({ type: 'give', to: s });
     if (st.held) out.push({ type: 'keep' });
-    else if (st.deck.length) out.push({ type: 'draw' });
+    else if (st.deck.length || st.own[st.turn].length || st.piles[st.turn].length) out.push({ type: 'draw' });
     else out.push({ type: 'pass' });
     return out;
   }
@@ -59,22 +63,31 @@ const Toci = (() => {
     // Cine a scăpat primul de cărți, după ce s-a golit pachetul, câștigă.
     if (st.deck.length || st.held) return;
     const empty = [];
-    for (let k = 0; k < st.n; k++) { const s = (st.turn + k) % st.n; if (!st.piles[s].length) empty.push(s); }
+    for (let k = 0; k < st.n; k++) { const s = (st.turn + k) % st.n; if (!st.piles[s].length && !st.own[s].length) empty.push(s); }
     if (empty.length) { st.winner = [empty[0]]; st.phase = 'over'; return; }
-    // Nimeni nu mai poate muta un tur întreg: câștigă cine are cele mai puține cărți.
-    if (st.passes >= st.n) {
-      const counts = st.piles.map(p => p.length), min = Math.min(...counts);
-      st.winner = counts.map((c, i) => (c === min ? i : -1)).filter(i => i >= 0);
+    // Nimic nu mai ajunge în zona principală, deși fiecare și-a trecut de două ori prin toate cărțile: câștigă cine are cele mai puține.
+    const held = counts(st).reduce((a, x) => a + x, 0);
+    if (st.passes >= st.n || st.sinceMain > 2 * held + 2 * st.n) {
+      const cs = counts(st), min = Math.min(...cs);
+      st.winner = cs.map((c, i) => (c === min ? i : -1)).filter(i => i >= 0);
       st.phase = 'over';
     }
   }
 
   function apply(st, m) {
+    fix(st);
     if (!allowed(st, m)) throw new Error('Mutare nepermisă: ' + JSON.stringify(m));
     const who = st.turn;
     if (m.type === 'draw') {
-      st.held = st.deck.pop();
-      st.last = { by: who, type: 'draw' };
+      let flip = false, from = 'deck';
+      if (st.deck.length) st.held = st.deck.pop();
+      else {
+        // Pachetul din mijloc s-a terminat: joci din pachetul tău, întors cu fața în jos.
+        if (!st.own[who].length) { st.own[who] = st.piles[who].reverse(); st.piles[who] = []; flip = true; }
+        st.held = st.own[who].pop(); from = 'own';
+        st.sinceMain++;
+      }
+      st.last = { by: who, type: 'draw', from, flip };
       st.passes = 0;
     } else if (m.type === 'main') {
       const c = take(st);
@@ -82,6 +95,7 @@ const Toci = (() => {
       let full = false;
       if (c.r === 13) { st.main = []; st.done++; full = true; }
       st.last = { by: who, type: 'main', card: c, full };
+      st.sinceMain = 0;
       st.passes = 0;
     } else if (m.type === 'give') {
       const c = take(st);
@@ -104,7 +118,7 @@ const Toci = (() => {
     return st;
   }
 
-  const counts = st => st.piles.map(p => p.length);
+  function counts(st) { fix(st); return st.piles.map((p, i) => p.length + st.own[i].length); }
 
   // Bot: ce e obligatoriu face; altfel scapă de cărți pe pachetul celui care stă cel mai bine.
   function aiMove(st, rand = Math.random, easy = false) {

@@ -47,6 +47,20 @@ const ok = (cond, msg) => { if (!cond) { fails++; console.error('EȘUAT:', msg);
   ok(st.main.length === 0 && st.done === 1 && Toci.need(st) === 1, 'după rege șirul se reia de la As');
 }
 
+// Pachetul s-a terminat: îți întorci pachetul și tragi de jos în sus.
+{
+  const st = Toci.newDeal(2, 1);
+  st.deck = [];
+  st.main = [{ r: 1, s: 'c', id: '1c' }];
+  st.piles[0] = [{ r: 5, s: 'h', id: '5h' }, { r: 7, s: 'h', id: '7h' }, { r: 9, s: 'h', id: '9h' }];
+  st.piles[1] = [{ r: 12, s: 's', id: '12s' }];
+  ok(Toci.options(st).some(m => m.type === 'draw'), 'cu pachetul gol tragi din pachetul tău');
+  Toci.apply(st, { type: 'draw' });
+  ok(st.held.id === '5h' && st.own[0].length === 2 && st.piles[0].length === 0 && st.last.flip, 'pachetul se întoarce, prima carte e cea de jos');
+  Toci.apply(st, { type: 'keep' });
+  ok(st.piles[0].length === 1 && st.turn === 1, 'cartea ținută merge pe noul teanc la vedere');
+}
+
 // Partide întregi cu boți: se termină, cărțile nu se pierd și nu se dublează.
 const stats = {};
 for (let g = 0; g < 3000; g++) {
@@ -56,14 +70,14 @@ for (let g = 0; g < 3000; g++) {
     const m = Toci.aiMove(st, Math.random, g % 2 === 0);
     Toci.apply(st, m);
     steps++;
-    const total = st.deck.length + (st.held ? 1 : 0) + st.main.length + st.done * 13 + st.piles.reduce((a, p) => a + p.length, 0);
+    const total = st.deck.length + (st.held ? 1 : 0) + st.main.length + st.done * 13 + st.piles.reduce((a, p) => a + p.length, 0) + st.own.reduce((a, p) => a + p.length, 0);
     if (total !== 52) { ok(false, `cărți pierdute: ${total} (n=${n})`); break; }
   }
   ok(st.phase === 'over', `partida s-a terminat (n=${n}, pași ${steps})`);
   ok(st.winner && st.winner.length >= 1, 'are câștigător');
   stats[n] = stats[n] || { games: 0, steps: 0, empty: 0 };
   stats[n].games++; stats[n].steps += steps;
-  if (st.winner && st.piles[st.winner[0]].length === 0) stats[n].empty++;
+  if (st.winner && st.piles[st.winner[0]].length + st.own[st.winner[0]].length === 0) stats[n].empty++;
 }
 for (const n in stats) console.log(`${n} jucători: ${stats[n].games} partide, ~${Math.round(stats[n].steps / stats[n].games)} mutări, ${Math.round(100 * stats[n].empty / stats[n].games)}% câștigate prin golirea pachetului`);
 console.log(fails ? `${fails} verificări eșuate` : 'Toate verificările au trecut.');

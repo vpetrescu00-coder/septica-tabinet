@@ -819,7 +819,7 @@
     const l = st.last;
     if (!l) return 'Pachetul e în mijloc. Trageți pe rând câte o carte.';
     const who = l.by === me ? 'Ai' : nameOf(l.by) + ' a';
-    if (l.type === 'draw') return `${who} tras o carte.`;
+    if (l.type === 'draw') return l.from === 'own' ? `${l.flip ? (l.by === me ? 'Ți-ai întors pachetul. ' : nameOf(l.by) + ' și-a întors pachetul. ') : ''}${who} tras din pachetul ${l.by === me ? 'tău' : 'propriu'}.` : `${who} tras o carte.`;
     if (l.type === 'main') return `${who} pus ${oName(l.card)} în zona principală.` + (l.full ? ' Șirul s-a completat până la rege!' : '');
     if (l.type === 'give') return `${who} pus ${oName(l.card)} pe pachetul ${l.to === me ? 'tău' : 'lui ' + nameOf(l.to)}.`;
     if (l.type === 'keep') return `${who} pus ${oName(l.card)} pe pachetul ${l.by === me ? 'tău' : 'propriu'}.`;
@@ -828,6 +828,7 @@
 
   function renderToci() {
     const st = room.game, me = seatOf(room);
+    Toci.counts(st);                                 // completează mesele vechi, fără pachet propriu
     if (shownDeal !== room.deal) { shownDeal = room.deal; handShown = new Set(); }
     const myTurn = room.status === 'playing' && st.phase === 'play' && st.turn === me;
     const opts = myTurn ? Toci.options(st) : [];
@@ -846,7 +847,7 @@
     const ob = $('opps');
     ob.textContent = '';
     for (let k = 1; k < st.n; k++) {
-      const seat = (me + k) % st.n, top = Toci.top(st, seat), cnt = st.piles[seat].length;
+      const seat = (me + k) % st.n, top = Toci.top(st, seat), cnt = Toci.counts(st)[seat];
       const d = document.createElement('div');
       d.id = 'seat-' + seat;
       d.className = 'seat toci-seat' + (st.phase === 'play' && st.turn === seat ? ' turn' : '');
@@ -862,14 +863,16 @@
       ob.append(d);
     }
 
-    // Pachetul din mijloc.
-    const sk = $('stock'), n = st.deck.length;
+    // Pachetul din mijloc; după ce se termină, aici e pachetul tău întors.
+    const sk = $('stock'), central = st.deck.length > 0;
+    const n = central ? st.deck.length : (st.own[me].length || st.piles[me].length);
     sk.classList.toggle('empty', n === 0);
     sk.classList.toggle('can-draw', can('draw'));
     sk.disabled = !can('draw');
-    sk.setAttribute('aria-label', can('draw') ? `Trage o carte din pachet, ${n} rămase` : `Pachet, ${n} cărți`);
+    sk.setAttribute('aria-label', can('draw') ? `Trage o carte ${central ? 'din pachet' : 'din pachetul tău'}, ${n} rămase` : `Pachet, ${n} cărți`);
     $('stock-n').textContent = n;
-    $('stock-lbl').textContent = !n ? 'pachet gol' : can('draw') ? 'trage o carte' : 'în pachet';
+    $('stock-lbl').textContent = central ? (can('draw') ? 'trage o carte' : 'în pachet')
+      : !n ? 'nu mai ai cărți' : can('draw') ? (st.own[me].length ? 'trage din pachetul tău' : 'întoarce-ți pachetul') : 'pachetul tău întors';
 
     // Zona principală: un singur șir de la As la rege.
     const tb = $('trick');
@@ -887,7 +890,7 @@
     // Pachetul meu și cartea trasă.
     const hb = $('hand');
     hb.textContent = ''; hb.className = 'hand toci-hand';
-    const mineTop = Toci.top(st, me), mineN = st.piles[me].length;
+    const mineTop = Toci.top(st, me), mineN = st.piles[me].length, mineDown = st.own[me].length;
     const pw = document.createElement('div'); pw.className = 'toci-pile';
     if (mineTop) {
       const own = st.turn === me && !st.held && can('main');
@@ -895,7 +898,7 @@
       if (own) { el.classList.add('target'); el.addEventListener('click', () => tociDo({ type: 'main' })); }
       pw.append(el);
     } else { const e = document.createElement('span'); e.className = 'toci-slot'; e.textContent = 'gol'; pw.append(e); }
-    const pl = document.createElement('span'); pl.className = 'toci-lbl'; pl.textContent = `pachetul tău · ${mineN === 1 ? '1 carte' : mineN + ' cărți'}`;
+    const pl = document.createElement('span'); pl.className = 'toci-lbl'; pl.textContent = `pachetul tău · ${mineN === 1 ? '1 carte' : mineN + ' cărți'}` + (mineDown ? ` (+${mineDown} întoarse)` : '');
     pw.append(pl);
     hb.append(pw);
     if (st.held && st.turn === me) {
@@ -918,7 +921,7 @@
     else if (st.held && opts.some(o => o.type === 'give')) msg = `Ai tras ${oName(st.held)}. O poți pune pe pachetul unui jucător care are sus ${ONAME[st.held.r - 1]}, sau pe pachetul tău.`;
     else if (st.held) msg = `Ai tras ${oName(st.held)}. Nu merge nicăieri: pune-o pe pachetul tău.`;
     else if (can('main')) msg = `Cartea de sus de pe pachetul tău merge în zona principală. Atinge-o.`;
-    else if (can('draw')) msg = 'E rândul tău. Apasă pe pachet ca să tragi o carte.';
+    else if (can('draw')) msg = central ? 'E rândul tău. Apasă pe pachet ca să tragi o carte.' : 'Pachetul din mijloc s-a terminat. Apasă pe pachet ca să tragi din pachetul tău, întors.';
     else msg = 'Pachetul s-a terminat și nu ai ce muta. Treci rândul.';
     $('status').textContent = msg;
   }

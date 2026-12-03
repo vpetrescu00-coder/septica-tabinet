@@ -357,6 +357,7 @@ select:disabled { opacity: .7; }
 .say-menu {
   position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 6; width: min(300px, calc(100vw - 32px));
   display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 14px;
+  max-height: min(55vh, 360px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--linen); box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
 }
 .say-menu button { background: #fff; color: var(--ink); border: 1.5px solid rgba(28, 26, 23, .25); border-radius: 999px; padding: 7px 12px; font-weight: 600; font-size: 14px; }
@@ -1294,7 +1295,12 @@ const Toci = (() => {
   let lastJson = '';
   let present = null, stopPresence = null, awayTimer = null, away = {}, kicked = {};
   const TURN = (DEMO && Number(params.get('turn'))) || 30000;       // timpul pentru o mutare, la mesele online
-  const SAY = ['Bravo!', 'Bine jucat!', 'Hai mai repede!', 'Noroc chior!', 'Of…', 'Mulțumesc!', '👍', '😂', '😡', '👏', 'Ai făcut-o de sânge!', 'Hooo maa'];
+  const SAY = ['Bravo!', 'Bine jucat!', 'Hai mai repede!', 'Noroc chior!', 'Of…', 'Mulțumesc!', '👍', '😂', '😡', '👏', 'Ai făcut-o de sânge!', 'Hooo maa',
+    'Ia de-aici!', 'Ți-am zis eu!', 'Școala vieții', 'Mersi de cadou 🎁', 'Asta-i pentru mama!',
+    'Nu se poate…', 'Mi-ați furat norocul', 'Cine a amestecat?!', 'Cărțile mă urăsc', 'Data viitoare…',
+    'Dormi?', 'Hai că se răcește ciorba', 'Te gândești la viitor?', 'Mai repede, că îmbătrânim',
+    'Ce-ai făcut, frate?', 'Trișorule!', 'Nu te supăra, e doar un joc 😇', 'Hai că nu-i greu',
+    '🔥', '🤡', '😭', '🙏', '🍀'];
   const SUIT_CH = { s: '♠', h: '♥', d: '♦', c: '♣' };
   let settings = Object.assign({ auto: false, sound: true, vibe: true }, (() => { try { return JSON.parse(store.get('septica-set') || '{}'); } catch (e) { return {}; } })());
   let turnKey = '', turnEnd = 0, clockTimer = null, notified = '', seenSay = null, leaveArm = null, audio = null;

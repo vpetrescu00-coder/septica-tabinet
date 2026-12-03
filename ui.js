@@ -143,7 +143,12 @@
   let lastJson = '';
   let present = null, stopPresence = null, awayTimer = null, away = {}, kicked = {};
   const TURN = (DEMO && Number(params.get('turn'))) || 30000;       // timpul pentru o mutare, la mesele online
-  const SAY = ['Bravo!', 'Bine jucat!', 'Hai mai repede!', 'Noroc chior!', 'Of…', 'Mulțumesc!', '👍', '😂', '😡', '👏', 'Ai făcut-o de sânge!', 'Hooo maa'];
+  const SAY = ['Bravo!', 'Bine jucat!', 'Hai mai repede!', 'Noroc chior!', 'Of…', 'Mulțumesc!', '👍', '😂', '😡', '👏', 'Ai făcut-o de sânge!', 'Hooo maa',
+    'Ia de-aici!', 'Ți-am zis eu!', 'Școala vieții', 'Mersi de cadou 🎁', 'Asta-i pentru mama!',
+    'Nu se poate…', 'Mi-ați furat norocul', 'Cine a amestecat?!', 'Cărțile mă urăsc', 'Data viitoare…',
+    'Dormi?', 'Hai că se răcește ciorba', 'Te gândești la viitor?', 'Mai repede, că îmbătrânim',
+    'Ce-ai făcut, frate?', 'Trișorule!', 'Nu te supăra, e doar un joc 😇', 'Hai că nu-i greu',
+    '🔥', '🤡', '😭', '🙏', '🍀'];
   const SUIT_CH = { s: '♠', h: '♥', d: '♦', c: '♣' };
   let settings = Object.assign({ auto: false, sound: true, vibe: true }, (() => { try { return JSON.parse(store.get('septica-set') || '{}'); } catch (e) { return {}; } })());
   let turnKey = '', turnEnd = 0, clockTimer = null, notified = '', seenSay = null, leaveArm = null, audio = null;

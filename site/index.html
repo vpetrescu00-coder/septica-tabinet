@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#112f4b">
+<title>Șeptică</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&family=Yeseva+One&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* O masă albastră de Voroneț cu o bandă de cusătură în cruciulițe; scorul, levata și mâna stau pe o singură coloană. */
+  --table: #1f507c;
+  --table-deep: #112f4b;
+  --linen: #f4eddd;
+  --ink: #1c1a17;
+  --rosu: #c5352d;
+  --mustar: #e6b53c;
+  --muted: rgba(244, 237, 221, .74);
+  --display: "Yeseva One", Georgia, "Times New Roman", serif;
+  --body: "Sofia Sans", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --cw: clamp(54px, min(19vw, 12vh), 104px);
+  --tw: calc(var(--cw) * .8);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--table-deep);
+  color: var(--linen);
+  font: 400 15px/1.4 var(--body);
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--mustar); outline-offset: 3px; }
+
+.app {
+  min-height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .028) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 70% at 50% 42%, #2a629a 0%, var(--table) 48%, var(--table-deep) 100%);
+}
+
+/* Antet */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 10px; }
+.mark { margin: 0; font: 400 28px/1 var(--display); letter-spacing: .01em; }
+.bar-actions { display: flex; gap: 8px; }
+.ghost {
+  background: transparent;
+  border: 1.5px solid rgba(244, 237, 221, .45);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ghost:hover { border-color: var(--linen); }
+.primary {
+  background: var(--mustar);
+  color: var(--ink);
+  border: 0;
+  border-radius: 999px;
+  padding: 11px 24px;
+  font-weight: 800;
+  font-size: 15px;
+}
+.primary:hover { filter: brightness(1.06); }
+
+/* Banda de cusătură */
+.stitch {
+  height: 14px;
+  background-color: var(--linen);
+  background-image:
+    linear-gradient(45deg, transparent 43%, var(--rosu) 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, var(--rosu) 43% 57%, transparent 57%),
+    radial-gradient(circle, var(--ink) 0 1.6px, transparent 2px);
+  background-size: 14px 14px;
+  background-position: 0 0, 0 0, 7px 0;
+}
+
+/* Scor: 8 puncte în joc, tu umpli din stânga, calculatorul din dreapta */
+.score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 14px 16px 6px; }
+.side { display: flex; flex-direction: column; gap: 2px; }
+.side.cpu { align-items: flex-end; }
+.who { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.num { font: 400 30px/1 var(--display); font-variant-numeric: tabular-nums; }
+.track { display: flex; align-items: center; gap: 5px; }
+.dot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid rgba(244, 237, 221, .5); transition: background-color .3s, border-color .3s; }
+.dot.you { background: var(--linen); border-color: var(--linen); }
+.dot.cpu { background: var(--rosu); border-color: var(--rosu); }
+.mid { width: 2px; height: 22px; border-radius: 2px; background: rgba(244, 237, 221, .5); }
+
+/* Cărți */
+.card {
+  position: relative;
+  display: block;
+  width: var(--cw);
+  aspect-ratio: 5 / 7;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--cw) * .09);
+  background: var(--linen);
+  color: var(--ink);
+  font-family: var(--display);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 6px 14px rgba(8, 22, 38, .38);
+}
+.card.red { color: var(--rosu); }
+.suit { display: block; fill: currentColor; }
+.idx { position: absolute; top: 6%; left: 8%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--cw) * .03); line-height: 1; }
+.idx b { font-weight: 400; font-size: calc(var(--cw) * .31); }
+.idx .suit { width: calc(var(--cw) * .2); height: calc(var(--cw) * .2); }
+.pip { position: absolute; right: 9%; bottom: 8%; width: calc(var(--cw) * .46); height: calc(var(--cw) * .46); }
+.pip .suit { width: 100%; height: 100%; }
+.plus {
+  position: absolute; top: 6%; right: 7%;
+  background: var(--rosu); color: var(--linen);
+  font: 800 calc(var(--cw) * .15)/1 var(--body);
+  padding: .28em .5em; border-radius: 999px;
+}
+.back {
+  display: block;
+  width: calc(var(--cw) * .5);
+  aspect-ratio: 5 / 7;
+  border-radius: 5px;
+  border: 2px solid var(--linen);
+  background-color: var(--rosu);
+  background-image:
+    linear-gradient(45deg, transparent 44%, rgba(244, 237, 221, .5) 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, rgba(244, 237, 221, .5) 44% 56%, transparent 56%);
+  background-size: 8px 8px;
+  box-shadow: 0 3px 8px rgba(8, 22, 38, .35);
+}
+
+/* Mâna calculatorului */
+.opp { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 16px 0; }
+.backs { display: flex; min-height: calc(var(--cw) * .7); }
+.backs .back + .back { margin-left: calc(var(--cw) * -.16); }
+
+/* Masa */
+.table {
+  display: grid;
+  grid-template-columns: var(--tw) minmax(0, 1fr) var(--tw);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 4px;
+}
+.stock { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: center; border-radius: 8px; }
+.stock:disabled { cursor: default; }
+.stock.can-draw .back { box-shadow: 0 0 0 3px var(--mustar), 0 6px 16px rgba(8, 22, 38, .45); animation: call 1.1s ease-in-out infinite; }
+.stock.can-draw .lbl { color: var(--mustar); font-weight: 800; }
+.stock.can-draw:hover .back { filter: brightness(1.08); }
+.fly { position: fixed; z-index: 5; margin: 0; pointer-events: none; }
+.stock .back { width: 100%; }
+.stock .count { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 5 / 7; display: grid; place-items: center; }
+.stock .count span {
+  display: grid; place-items: center;
+  width: 2em; height: 2em; border-radius: 50%;
+  background: var(--linen); color: var(--ink);
+  font: 400 calc(var(--tw) * .3)/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.stock .lbl { display: block; margin-top: 5px; text-align: center; font-size: 12px; color: var(--muted); }
+.stock.empty .back { background: none; border: 1.5px dashed rgba(244, 237, 221, .4); box-shadow: none; }
+.stock.empty .count { display: none; }
+
+.trick { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: calc(var(--tw) * 2.8 + 8px); }
+.trick .card { --cw: var(--tw); }
+.col { display: grid; gap: 8px; }
+.slot { width: var(--tw); aspect-ratio: 5 / 7; }
+.trick-empty {
+  margin: 0; max-width: 24ch; padding: 18px 16px;
+  border: 1.5px dashed rgba(244, 237, 221, .3); border-radius: 12px;
+  color: var(--muted); font-size: 14px; text-align: center;
+}
+.card.holds { box-shadow: 0 0 0 3px var(--mustar), 0 6px 14px rgba(8, 22, 38, .4); }
+.card.first::before {
+  content: "prima";
+  position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: var(--linen);
+  font: 600 10px/1 var(--body); letter-spacing: .07em; text-transform: uppercase;
+  padding: 3px 7px; border-radius: 999px; white-space: nowrap; z-index: 1;
+}
+.slot.p .card.first::before { top: auto; bottom: -9px; }
+.pile-info { grid-column: 1 / -1; min-height: 1.4em; margin: 0; text-align: center; font-size: 14px; color: var(--muted); }
+.pile-info strong { color: var(--linen); font-weight: 800; }
+
+.status { margin: 0; padding: 6px 16px 10px; min-height: 3.6em; text-align: center; font-size: 16px; font-weight: 600; text-wrap: balance; }
+
+/* Mâna ta */
+.hand-wrap { display: grid; justify-items: center; gap: 16px; padding: 2px 16px 18px; }
+.hand { display: flex; justify-content: center; gap: clamp(6px, 2vw, 14px); min-height: calc(var(--cw) * 1.4); }
+.hand .card { transition: transform .15s ease, opacity .15s ease; }
+.hand .card:not(:disabled):hover, .hand .card:not(:disabled):focus-visible { transform: translateY(-8px); }
+.hand .card:disabled { opacity: .42; cursor: not-allowed; }
+.hand .card.wait:disabled { opacity: 1; cursor: default; }
+.card.cuts::after {
+  content: "taie";
+  position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%);
+  background: var(--mustar); color: var(--ink);
+  font: 800 11px/1 var(--body); letter-spacing: .07em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 999px;
+}
+.actions { min-height: 44px; display: flex; align-items: center; }
+
+/* Mișcare */
+@keyframes from-below { from { transform: translateY(42px); opacity: 0; } }
+@keyframes from-above { from { transform: translateY(-42px); opacity: 0; } }
+@keyframes flip-in { from { transform: perspective(600px) rotateY(-90deg) translateY(-14px); } }
+@keyframes call { 50% { transform: translateY(-5px) rotate(-2deg); box-shadow: 0 0 0 6px rgba(230, 181, 60, .45), 0 10px 20px rgba(8, 22, 38, .45); } }
+.enter-p { animation: from-below .28s ease-out; }
+.enter-c { animation: from-above .28s ease-out; }
+.drawn { animation: flip-in .26s ease-out; }
+.trick.to-p .card, .trick.to-c .card { transition: transform .34s ease-in, opacity .34s ease-in; opacity: 0; }
+.trick.to-p .card { transform: translateY(70px); }
+.trick.to-c .card { transform: translateY(-70px); }
+@media (prefers-reduced-motion: reduce) {
+  .enter-p, .enter-c, .drawn, .stock.can-draw .back { animation: none; }
+  .hand .card, .trick .card, .dot { transition: none !important; }
+}
+
+/* Panouri */
+.sheet { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgba(9, 24, 40, .74); }
+.panel {
+  width: 100%; max-width: 520px; max-height: 100%; overflow: auto;
+  background: var(--linen); color: var(--ink);
+  border-radius: 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+}
+.panel .stitch { border-radius: 16px 16px 0 0; }
+.panel-body { padding: 20px 22px 22px; }
+.panel h2 { margin: 0 0 12px; font: 400 26px/1.1 var(--display); text-wrap: balance; }
+.panel ol { margin: 0 0 12px; padding-left: 1.3em; display: grid; gap: 8px; font-size: 15px; line-height: 1.45; }
+.panel p { margin: 0 0 14px; }
+.fine { font-size: 13px; color: rgba(28, 26, 23, .7); }
+.big { font: 400 54px/1 var(--display); font-variant-numeric: tabular-nums; margin: 4px 0 10px; }
+.panel-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.panel .ghost { border-color: rgba(28, 26, 23, .4); }
+.panel .ghost:hover { border-color: var(--ink); }
+.panel :focus-visible { outline-color: var(--rosu); }
+
+/* ---- Aplicația cu mese: ecrane, jucători, echipe ---- */
+.app { grid-template-rows: auto auto minmax(0, 1fr); }
+.screen { display: grid; min-height: 0; }
+#game { grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.form { align-content: start; justify-items: center; padding: 22px 16px 28px; }
+.box { width: 100%; max-width: 400px; display: grid; gap: 14px; }
+.field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+input[type="text"] {
+  width: 100%; min-width: 0; padding: 12px 14px; border-radius: 12px;
+  border: 1.5px solid rgba(244, 237, 221, .45); background: rgba(9, 24, 40, .35);
+  color: var(--linen); font: 600 17px/1.2 var(--body);
+}
+input[type="text"]::placeholder { color: rgba(244, 237, 221, .4); font-weight: 400; }
+#code { text-transform: uppercase; letter-spacing: .3em; }
+.wide { width: 100%; padding: 14px 24px; font-size: 16px; }
+.primary.alt { background: var(--linen); }
+.primary:disabled, .ghost:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.sep { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin-top: 6px; }
+.sep::before, .sep::after { content: ""; flex: 1; height: 1px; background: rgba(244, 237, 221, .3); }
+.join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.join .ghost { padding: 12px 16px; }
+.note { margin: 0; font-size: 14px; color: var(--muted); }
+.err { margin: 0; min-height: 1.4em; font-size: 14px; font-weight: 600; color: var(--mustar); }
+.eyebrow { margin: 6px 0 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.code { margin: 0; font: 400 54px/1 var(--display); letter-spacing: .14em; }
+.share { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-top: 10px; }
+.share input { font-size: 13px; font-weight: 400; padding: 9px 12px; }
+.players { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.players li {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(9, 24, 40, .35); border-left: 5px solid rgba(244, 237, 221, .35);
+}
+.players li.ta { border-left-color: var(--linen); }
+.players li.tb { border-left-color: var(--rosu); }
+.players .pn { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+.players .tag { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.players .grow { flex: 1; }
+.players .ghost { padding: 4px 10px; font-size: 13px; }
+.host-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Scor */
+.score.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.score.three .side { align-items: center; }
+.who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Ceilalți jucători */
+.opps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 6px 16px 0; }
+.seat {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; max-width: 120px;
+  padding: 6px 10px 7px; border-radius: 12px; border: 2px solid transparent; background: rgba(9, 24, 40, .3);
+  border-top: 4px solid rgba(244, 237, 221, .3);
+}
+.seat.mate { border-top-color: var(--linen); }
+.seat.foe { border-top-color: var(--rosu); }
+.seat.turn { border-color: var(--mustar); }
+.seat .sn { font-size: 13px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat .minis { display: flex; min-height: 22px; }
+.seat .minis .back { width: 16px; border-width: 1.5px; border-radius: 3px; background-size: 5px 5px; box-shadow: none; }
+.seat .minis .back + .back { margin-left: -5px; }
+
+/* Masa */
+.table { grid-template-columns: var(--tw) minmax(0, 1fr); }
+.trick { flex-wrap: wrap; align-content: center; gap: 12px 8px; }
+.trick.m .card { --cw: calc(var(--tw) * .8); }
+.trick.s .card { --cw: calc(var(--tw) * .64); }
+.tc { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.tc .by { font-size: 11px; font-weight: 600; color: var(--muted); max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hand .card.drawn { animation: flip-in .26s ease-out .34s backwards; }
+@media (prefers-reduced-motion: reduce) { .hand .card.drawn { animation: none; } }
+.away { margin: 0 16px 4px; padding: 8px 12px; border-radius: 10px; background: var(--mustar); color: var(--ink); font-size: 14px; font-weight: 600; text-align: center; }
+
+/* ---- Echipe: crem = echipa ta, roșu = adversarii, peste tot la fel ---- */
+.members { font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--linen); max-width: 100%; overflow-wrap: anywhere; }
+.score.teams { align-items: start; }
+.score.teams .track { margin-top: 22px; }
+.score.teams .side.you .who::before, .score.teams .side.cpu .who::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--linen); }
+.score.teams .side.cpu .who::before { background: var(--rosu); }
+.seat.mate { background: var(--linen); color: var(--ink); border-top-color: var(--linen); }
+.seat.foe { background: rgba(197, 53, 45, .34); border-top-color: var(--rosu); }
+.seat .role { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
+.seat.foe .role { color: #ffd9d4; }
+.seat.mate.turn, .seat.foe.turn { border-color: var(--mustar); box-shadow: 0 0 0 2px var(--mustar); }
+.tc .by.mate, .tc .by.foe { padding: 2px 7px; border-radius: 999px; }
+.tc .by.mate { background: var(--linen); color: var(--ink); }
+.tc .by.foe { background: var(--rosu); color: var(--linen); }
+.trick.theirs .card.holds { box-shadow: 0 0 0 3px var(--rosu), 0 6px 14px rgba(8, 22, 38, .4); }
+.card.cuts.soft::after { background: rgba(28, 26, 23, .55); color: var(--linen); }
+.side.cpu .members { text-align: right; }
+
+/* ---- Confort: opțiuni, cronometru, mesaje, setări, istoric ---- */
+.opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+select {
+  width: 100%; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1.5px solid rgba(244, 237, 221, .45);
+  background: var(--table-deep); color: var(--linen); font: 600 14px/1.2 var(--body); text-transform: none; letter-spacing: 0;
+}
+select:disabled { opacity: .7; }
+.bar-actions { gap: 6px; }
+.bar .ghost { padding: 7px 11px; }
+.clock { display: flex; align-items: center; gap: 10px; padding: 0 16px 8px; }
+.clock-bar { flex: 1; height: 6px; border-radius: 999px; background: rgba(9, 24, 40, .45); overflow: hidden; }
+.clock-bar span { display: block; height: 100%; width: 100%; border-radius: 999px; background: var(--linen); }
+.clock.low .clock-bar span { background: var(--mustar); }
+.clock-txt { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.clock.low .clock-txt { color: var(--mustar); }
+.actions { gap: 10px; justify-content: center; width: 100%; position: relative; }
+.say { position: relative; }
+.say-menu {
+  position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 6; width: min(300px, calc(100vw - 32px));
+  display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 14px;
+  background: var(--linen); box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+}
+.say-menu button { background: #fff; color: var(--ink); border: 1.5px solid rgba(28, 26, 23, .25); border-radius: 999px; padding: 7px 12px; font-weight: 600; font-size: 14px; }
+.say-menu button:hover { border-color: var(--ink); }
+.say-menu :focus-visible { outline-color: var(--rosu); }
+@keyframes pop { from { transform: translate(-50%, 6px) scale(.8); opacity: 0; } }
+.bubble {
+  position: fixed; z-index: 8; transform: translate(-50%, 0); max-width: 200px; pointer-events: none;
+  background: #fff; color: var(--ink); font: 800 15px/1.2 var(--body); padding: 8px 12px; border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .4); animation: pop .18s ease-out; text-align: center;
+}
+.bubble small { display: block; font-size: 11px; font-weight: 600; color: rgba(28, 26, 23, .65); }
+@media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }
+.check { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; font-size: 16px; font-weight: 600; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--rosu); flex: none; }
+.check small { display: block; font-size: 13px; font-weight: 400; color: rgba(28, 26, 23, .7); }
+.log { margin: 0 0 14px; font-size: 14px; }
+.log summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.log ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.log li { padding: 6px 10px; border-radius: 8px; background: rgba(28, 26, 23, .06); border-left: 4px solid rgba(28, 26, 23, .3); }
+.log li.mate { border-left-color: var(--table); }
+.log li.foe { border-left-color: var(--rosu); }
+.log b { font-family: var(--display); font-weight: 400; font-size: 16px; }
+.log b.red { color: var(--rosu); }
+
+/* ---- Alegerea jocului și Tabinet ---- */
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 999px; background: rgba(9, 24, 40, .45); }
+.pick button { border: 0; border-radius: 999px; padding: 11px 10px; background: transparent; font: 400 20px/1 var(--display); color: var(--muted); }
+.pick button[aria-checked="true"] { background: var(--linen); color: var(--ink); }
+.trick.tabt { gap: 8px; align-content: center; }
+.trick.tabt .card { --cw: calc(var(--tw) * .86); transition: transform .12s ease, box-shadow .12s ease; }
+.trick.tabt .card:disabled { cursor: default; }
+.trick.tabt .card.pick { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--mustar), 0 8px 16px rgba(8, 22, 38, .45); }
+.hand.six { gap: clamp(4px, 1.4vw, 10px); min-height: 0; padding-top: 12px; }
+.hand.six .card { --cw: clamp(44px, min(13.4vw, 10vh), 88px); }
+.hand .card.sel { transform: translateY(-12px); box-shadow: 0 0 0 3px var(--mustar), 0 10px 18px rgba(8, 22, 38, .5); }
+.hand.six .card.wait:disabled { opacity: 1; }
+.score.tabsc .mid-note { font-size: 12px; color: var(--muted); text-align: center; white-space: nowrap; }
+.brk { margin: 0 0 14px; overflow-x: auto; }
+.brk table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.brk th, .brk td { padding: 6px 8px; text-align: right; border-bottom: 1px solid rgba(28, 26, 23, .15); }
+.brk th:first-child, .brk td:first-child { text-align: left; }
+.brk thead th { font-size: 12px; font-weight: 600; color: rgba(28, 26, 23, .7); }
+.brk tfoot td { font-weight: 800; border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .trick.tabt .card { transition: none; } }
+
+/* ---- Șeptică, modul Chaos: multe cărți în mână ---- */
+.opts { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.hand.many { flex-wrap: wrap; gap: 6px 5px; min-height: 0; padding-top: 10px; }
+.hand.many .card { --cw: clamp(36px, min(10.3vw, 7.6vh), 70px); }
+.hand.many .card.cuts::after { font-size: 9px; padding: 2px 5px; bottom: -6px; }
+.seat .minis .more { font-size: 12px; font-weight: 800; margin-left: 5px; line-height: 22px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="suit-h" viewBox="0 0 100 100"><path d="M50 90C22 66 6 48 6 30 6 16 17 6 29 6c9 0 17 5 21 14C54 11 62 6 71 6c12 0 23 10 23 24 0 18-16 36-44 60z"/></symbol>
+    <symbol id="suit-d" viewBox="0 0 100 100"><path d="M50 4 88 50 50 96 12 50z"/></symbol>
+    <symbol id="suit-s" viewBox="0 0 100 100"><path d="M50 5C78 30 94 46 94 63c0 12-10 21-21 21-8 0-14-4-18-10 1 10 4 17 10 22H35c6-5 9-12 10-22-4 6-10 10-18 10C16 84 6 75 6 63 6 46 22 30 50 5z"/></symbol>
+    <symbol id="suit-c" viewBox="0 0 100 100"><circle cx="50" cy="27" r="21"/><circle cx="27" cy="57" r="21"/><circle cx="73" cy="57" r="21"/><path d="M45 50h10c0 22 3 36 11 46H34c8-10 11-24 11-46z"/></symbol>
+  </defs>
+</svg>
+
+
+<div class="app">
+  <header class="bar">
+    <h1 class="mark" id="mark">Șeptică</h1>
+    <div class="bar-actions">
+      <button type="button" class="ghost" id="btn-rules">Reguli</button>
+      <button type="button" class="ghost" id="btn-settings">Setări</button>
+      <button type="button" class="ghost" id="btn-leave" hidden>Ieși</button>
+    </div>
+  </header>
+  <div class="stitch" aria-hidden="true"></div>
+
+  <main class="screen form" id="home">
+    <div class="box">
+      <div class="pick" role="radiogroup" aria-label="Alege jocul">
+        <button type="button" role="radio" aria-checked="true" id="pick-septica">Șeptică</button>
+        <button type="button" role="radio" aria-checked="false" id="pick-tabinet">Tabinet</button>
+      </div>
+      <label class="field" for="name">Numele tău
+        <input id="name" type="text" maxlength="14" autocomplete="nickname" placeholder="ex. Andrei">
+      </label>
+      <button type="button" class="primary wide" id="btn-solo">Joacă cu boți</button>
+      <div class="sep"><span>sau cu prietenii</span></div>
+      <button type="button" class="primary wide alt" id="btn-create">Creează o masă</button>
+      <div class="join">
+        <label class="field" for="code">Codul mesei
+          <input id="code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+        </label>
+        <button type="button" class="ghost" id="btn-join">Intră la masă</button>
+      </div>
+      <p class="note" id="online-note" hidden>Jocul online nu e încă activat pe acest site. Poți juca deocamdată cu boți.</p>
+      <p class="err" id="home-err" role="alert"></p>
+    </div>
+  </main>
+
+  <main class="screen form" id="lobby" hidden>
+    <div class="box">
+      <div id="lobby-online">
+        <p class="eyebrow">Codul mesei</p>
+        <p class="code" id="lobby-code">ABCD</p>
+        <div class="share">
+          <label class="sr" for="lobby-link">Linkul mesei</label>
+          <input id="lobby-link" type="text" readonly>
+          <button type="button" class="ghost" id="btn-copy">Copiază linkul</button>
+        </div>
+      </div>
+      <p class="eyebrow" id="lobby-count">Jucători</p>
+      <ol class="players" id="lobby-players"></ol>
+      <p class="note" id="lobby-info"></p>
+      <div class="opts">
+        <label class="field" for="opt-target">Meci
+          <select id="opt-target"></select>
+        </label>
+        <label class="field" for="opt-mode" id="opt-mode-wrap">Mod
+          <select id="opt-mode">
+            <option value="clasic">Clasic</option>
+            <option value="chaos">Chaos</option>
+          </select>
+        </label>
+        <label class="field" for="opt-bots">Boți
+          <select id="opt-bots">
+            <option value="normal">Normali</option>
+            <option value="easy">Ușori</option>
+          </select>
+        </label>
+      </div>
+      <div class="host-actions" id="host-actions">
+        <button type="button" class="ghost" id="btn-bot">Adaugă un bot</button>
+        <button type="button" class="ghost" id="btn-shuffle">Amestecă locurile</button>
+        <button type="button" class="primary wide" id="btn-start">Începe jocul</button>
+      </div>
+      <p class="note" id="lobby-wait" hidden>Gazda pornește jocul când sunteți toți.</p>
+    </div>
+  </main>
+
+  <main class="screen" id="game" hidden>
+    <section class="score" id="score" aria-label="Scor"></section>
+    <section class="opps" id="opps" aria-label="Ceilalți jucători"></section>
+    <section class="table" aria-label="Masa">
+      <button type="button" class="stock" id="stock" disabled>
+        <span class="back"></span>
+        <span class="count"><span id="stock-n">24</span></span>
+        <span class="lbl" id="stock-lbl">în pachet</span>
+      </button>
+      <div class="trick" id="trick"></div>
+      <p class="pile-info" id="pile-info"></p>
+    </section>
+    <p class="away" id="away" role="alert" hidden></p>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="clock" id="clock" hidden><span class="clock-bar"><span id="clock-fill"></span></span><span class="clock-txt" id="clock-txt"></span></div>
+    <section class="hand-wrap" aria-label="Mâna ta">
+      <div class="hand" id="hand"></div>
+      <div class="actions">
+        <div class="say" id="say-wrap" hidden>
+          <button type="button" class="ghost" id="btn-say" aria-expanded="false" aria-controls="say-menu">Mesaj</button>
+          <div class="say-menu" id="say-menu" hidden></div>
+        </div>
+        <button type="button" class="primary" id="btn-pass" hidden>Ia levata</button>
+        <button type="button" class="primary" id="btn-take" hidden>Ia cărțile</button>
+        <button type="button" class="ghost" id="btn-drop" hidden>Pune pe masă</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="sheet" id="rules" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="stitch" aria-hidden="true"></div>
+    <div class="panel-body">
+      <h2 id="rules-title">Cum se joacă</h2>
+      <div id="rules-tabinet" hidden>
+        <ol>
+          <li>Se joacă în 2, 3 sau 4, cu 52 de cărți. Pe masă stau 4 cărți la vedere și fiecare primește 6. Când se termină, se mai împart câte 6, până se golește pachetul.</li>
+          <li>La rândul tău joci o carte. Cu ea poți lua de pe masă o carte de aceeași valoare sau mai multe cărți care adunate dau valoarea ei.</li>
+          <li>Valori: de la 2 la 10 cât scrie pe carte, valetul 12, dama 13, regele 14, asul 1 sau 11, cum îți convine.</li>
+          <li>Poți lua mai multe grupe deodată, dar o carte intră într-o singură grupă. Cu un 9 iei, de exemplu, 4+5 și 2+7.</li>
+          <li>Dacă nu iei nimic, cartea ta rămâne pe masă. Nu ești obligat să iei.</li>
+          <li>Dacă iei toate cărțile de pe masă, ai făcut tablă: 1 punct în plus.</li>
+          <li>La final, cărțile rămase pe masă merg la ultimul care a luat.</li>
+        </ol>
+        <p><strong>Puncte:</strong> fiecare as, rege, damă, valet și 10 valorează 1 punct. 10 de romb valorează 2, iar 2 de treflă 1. Cine are cele mai multe cărți primește 3 puncte, iar la egalitate nu le ia nimeni. Fiecare tablă: 1 punct.</p>
+        <p><strong>În 4</strong> se joacă 2 contra 2. În 3 joacă fiecare pentru el, iar la ultima împărțire primiți câte 4 cărți.</p>
+      </div>
+      <div id="rules-septica">
+      <ol>
+        <li>Se joacă în 2, 3, 4 sau 6, cu cărțile de la 7 la As. Fiecare primește 4 cărți.</li>
+        <li>Cine deschide pune orice carte. Ceilalți răspund pe rând cu orice carte.</li>
+        <li>Tai dacă pui o carte de aceeași valoare cu prima carte din levată sau un 7.</li>
+        <li>După ce au pus toți câte o carte, cel care a deschis poate continua cu o carte care taie. Atunci toți mai pun câte una.</li>
+        <li>Levata o ia cel care a tăiat ultimul. Dacă nimeni n-a tăiat, o ia cel care a deschis.</li>
+        <li>După levată trageți pe rând câte o carte, până la 4 în mână. Câștigătorul levatei trage primul și deschide levata următoare. Tragi apăsând pe pachet.</li>
+        <li>Fiecare 10 și fiecare As valorează 1 punct, 8 în total. Câștigă cine strânge mai multe.</li>
+      </ol>
+      <p><strong>În 3 și în 6</strong> se scot doi optari și rămân 30 de cărți. Cei doi optari rămași taie la fel ca șeptarii.</p>
+      <p><strong>În 4</strong> se joacă 2 contra 2, iar <strong>în 6</strong> se joacă 3 contra 3. Coechipierii stau din doi în doi la masă. În 5 nu se joacă.</p>
+      <p><strong>Modul Chaos:</strong> toate cărțile se împart de la început, oricâți jucători ar fi, și nu se mai trage din pachet. Restul regulilor rămân la fel.</p>
+      </div>
+      <p class="fine">La mesele online ai 30 de secunde pentru fiecare mutare. Dacă trece timpul, joacă un bot mutarea aceea în locul tău.</p>
+      <div class="panel-actions"><button type="button" class="primary" id="btn-rules-close">Am înțeles</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="settings" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="set-title">
+    <div class="stitch" aria-hidden="true"></div>
+    <div class="panel-body">
+      <h2 id="set-title">Setări</h2>
+      <label class="check" for="set-auto"><input type="checkbox" id="set-auto"> <span>Trage cărțile automat<small>Nu mai apeși pe pachet după fiecare levată.</small></span></label>
+      <label class="check" for="set-sound"><input type="checkbox" id="set-sound"> <span>Sunet când e rândul tău</span></label>
+      <label class="check" for="set-vibe"><input type="checkbox" id="set-vibe"> <span>Vibrație când e rândul tău<small>Merge doar pe telefoanele care permit asta.</small></span></label>
+      <p class="fine">Setările sunt doar ale tale și rămân pe acest dispozitiv.</p>
+      <div class="panel-actions"><button type="button" class="primary" id="btn-settings-close">Gata</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="closed" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="closed-title">
+    <div class="stitch" aria-hidden="true"></div>
+    <div class="panel-body">
+      <h2 id="closed-title">Jocul s-a închis</h2>
+      <p id="closed-note"></p>
+      <div class="panel-actions"><button type="button" class="primary" id="btn-closed">Înapoi la început</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="result" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="res-title">
+    <div class="stitch" aria-hidden="true"></div>
+    <div class="panel-body">
+      <h2 id="res-title">Partida s-a încheiat</h2>
+      <p class="big" id="res-score">0 – 0</p>
+      <p id="res-note"></p>
+      <p class="fine" id="res-tally"></p>
+      <div class="brk" id="res-break" hidden></div>
+      <details class="log" id="res-log-wrap">
+        <summary>Cine a luat punctele</summary>
+        <ol id="res-log"></ol>
+      </details>
+      <div class="panel-actions" id="res-host">
+        <button type="button" class="primary" id="btn-again">Partidă nouă</button>
+        <button type="button" class="ghost" id="btn-reshuffle">Amestecă echipele</button>
+        <button type="button" class="ghost" id="btn-tolobby">Schimbă jucătorii</button>
+      </div>
+      <p class="fine" id="res-wait" hidden>Gazda pornește partida următoare.</p>
+      <div class="panel-actions"><button type="button" class="ghost" id="btn-res-leave">Ieși de la masă</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Configurația Firebase pentru jocul online.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAN4dIKwMPhoDuu3gftroVMFhopDk4gnQ8",
+  authDomain: "septica-ee0da.firebaseapp.com",
+  databaseURL: "https://septica-ee0da-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "septica-ee0da",
+  storageBucket: "septica-ee0da.firebasestorage.app",
+  messagingSenderId: "401343560093",
+  appId: "1:401343560093:web:8259432d211863d9085774"
+};
+</script>
+<script>
+/*ENGINE-START*/
+const Engine = (() => {
+  const RANKS = [7, 8, 9, 10, 11, 12, 13, 14];          // 11 = valet, 12 = damă, 13 = rege, 14 = as
+  const SUITS = ['s', 'h', 'd', 'c'];
+  const ALLOWED = [2, 3, 4, 6];                          // în 5 nu se joacă
+  const pts = c => (c.r === 10 || c.r === 14) ? 1 : 0;   // doar zecii și așii aduc puncte
+  const sum = cards => cards.reduce((a, c) => a + pts(c), 0);
+
+  // În 3 și în 6 se scot doi optari (romb și treflă); cei doi rămași taie ca șeptarii.
+  const wild8For = n => n === 3 || n === 6;
+  const teamsFor = n => (n === 3 ? 3 : 2);
+  const teamOf = (st, seat) => (st.n === 3 ? seat : seat % 2);
+
+  function newDeck(n, rand = Math.random) {
+    const d = [];
+    for (const s of SUITS) for (const r of RANKS) {
+      if (wild8For(n) && r === 8 && (s === 'd' || s === 'c')) continue;
+      d.push({ r, s, id: r + s });
+    }
+    for (let i = d.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [d[i], d[j]] = [d[j], d[i]];
+    }
+    return d;
+  }
+
+  // chaos: toate cărțile se împart de la început și nu mai rămâne pachet.
+  function newDeal(n, firstLeader = 0, rand = Math.random, chaos = false) {
+    if (!ALLOWED.includes(n)) throw new Error('Se joacă în 2, 3, 4 sau 6.');
+    const st = {
+      n, wild8: wild8For(n), chaos: !!chaos, deck: newDeck(n, rand),
+      hands: Array.from({ length: n }, () => []),
+      won: Array.from({ length: teamsFor(n) }, () => []),
+      trick: [], leader: firstLeader, turn: firstLeader, phase: 'lead',
+      leadRank: null, winner: null, last: null, mv: 0, tn: 0, log: []
+    };
+    const per = chaos ? st.deck.length / n : 4;
+    for (let k = 0; k < per; k++) for (let i = 0; i < n; i++) st.hands[(firstLeader + i) % n].push(st.deck.pop());
+    return st;
+  }
+
+  const isWild = (st, c) => c.r === 7 || (st.wild8 && c.r === 8);
+  // O carte taie dacă are valoarea primei cărți din levată sau e carte care taie orice.
+  const cuts = (st, c) => c.r === st.leadRank || isWild(st, c);
+  const continueOptions = st => st.hands[st.leader].filter(c => cuts(st, c));
+  const pilePoints = st => sum(st.trick.map(t => t.card));
+  const score = st => st.won.map(sum);
+
+  function legal(st) {
+    if (st.phase === 'lead' || st.phase === 'respond') return st.hands[st.turn].slice();
+    if (st.phase === 'continue') return continueOptions(st);
+    return [];
+  }
+
+  function play(st, id) {
+    if (!['lead', 'respond', 'continue'].includes(st.phase)) throw new Error('Nu se poate juca acum.');
+    const who = st.turn, hand = st.hands[who];
+    const i = hand.findIndex(c => c.id === id);
+    if (i < 0) throw new Error('Cartea nu e în mână: ' + id);
+    const card = hand[i];
+    if (st.phase === 'continue' && !cuts(st, card)) throw new Error('Levata se continuă doar cu o carte care taie.');
+    hand.splice(i, 1);
+    st.trick.push({ card, by: who });
+    st.mv++;
+    if (st.phase === 'lead') {
+      st.leadRank = card.r; st.winner = who; st.phase = 'respond'; st.turn = (who + 1) % st.n;
+    } else if (st.phase === 'continue') {
+      st.winner = who; st.phase = 'respond'; st.turn = (who + 1) % st.n;
+    } else {
+      if (cuts(st, card)) st.winner = who;
+      const next = (who + 1) % st.n;
+      if (next === st.leader) {              // toți au pus câte o carte
+        st.turn = st.leader;
+        st.phase = continueOptions(st).length ? 'continue' : 'resolve';
+      } else st.turn = next;
+    }
+    return st;
+  }
+
+  function pass(st) {
+    if (st.phase !== 'continue') throw new Error('Levata nu poate fi încheiată acum.');
+    st.phase = 'resolve'; st.mv++;
+    return st;
+  }
+
+  function resolve(st) {
+    if (st.phase !== 'resolve') throw new Error('Levata nu e gata.');
+    const w = st.winner, cards = st.trick.map(t => t.card);
+    st.won[teamOf(st, w)].push(...cards);
+    st.tn = (st.tn || 0) + 1;
+    // Istoricul punctelor: cine a dat fiecare 10 și As și cine l-a luat.
+    for (const t of st.trick) if (pts(t.card)) (st.log = st.log || []).push({ c: t.card, by: t.by, w, t: st.tn });
+    st.last = { winner: w, points: sum(cards), count: cards.length };
+    st.trick = []; st.leadRank = null; st.winner = null;
+    st.leader = w; st.turn = w; st.mv++;
+    if (st.deck.length && st.hands.some(h => h.length < 4)) st.phase = 'draw';   // se trage pe rând, câte o carte
+    else st.phase = st.hands.some(h => h.length) ? 'lead' : 'over';
+    return st;
+  }
+
+  // Trage o singură carte pentru jucătorul la rând; câștigătorul levatei trage primul.
+  function drawOne(st) {
+    if (st.phase !== 'draw') throw new Error('Nu se trage acum.');
+    const who = st.turn;
+    const card = st.deck.pop();
+    st.hands[who].push(card);
+    st.mv++;
+    for (let k = 1; k <= st.n; k++) {
+      const seat = (who + k) % st.n;
+      if (st.hands[seat].length < 4 && st.deck.length) { st.turn = seat; return card; }
+    }
+    st.turn = st.leader; st.phase = 'lead';
+    return card;
+  }
+
+  // Bot pentru orice număr de jucători. Vede doar mâna lui și cărțile deja jucate.
+  function aiMove(st, rand = Math.random, easy = false) {
+    if (easy && rand() < 0.45) {                       // botul ușor joacă des la întâmplare
+      if (st.phase === 'continue' && rand() < 0.5) return { type: 'pass' };
+      const opts = legal(st);
+      return { type: 'play', id: opts[Math.floor(rand() * opts.length)].id };
+    }
+    const me = st.turn, hand = st.hands[me], myTeam = teamOf(st, me);
+    const unseen = st.deck.concat(...st.hands.filter((h, i) => i !== me));
+    const wild = c => isWild(st, c);
+    const count = (arr, r) => arr.filter(c => c.r === r).length;
+    const othersMayCut = r => unseen.some(c => c.r === r || wild(c));
+    const pick = arr => arr[Math.floor(rand() * arr.length)];
+    const pile = pilePoints(st);
+    const playCard = c => ({ type: 'play', id: c.id });
+
+    if (st.phase === 'lead') {
+      const wilds = hand.filter(wild).length;
+      let best = [], top = -Infinity;
+      for (const c of hand) {
+        const same = count(hand, c.r) - 1;
+        const spare = wilds - (wild(c) ? 1 : 0);
+        const safe = !othersMayCut(c.r);
+        let s;
+        if (wild(c)) s = safe ? 9 : 1;
+        else if (pts(c)) s = safe ? 20 : (same + spare >= 2 ? 5 : 2);
+        else s = (safe ? 12 : 10) + (same ? 3 : 0) + (spare ? 1 : 0) - 0.4 * count(unseen, c.r);
+        if (s > top + 1e-9) { top = s; best = [c]; } else if (Math.abs(s - top) <= 1e-9) best.push(c);
+      }
+      return playCard(pick(best));
+    }
+
+    const lead = st.leadRank;
+    const junkOf = h => h.filter(c => !pts(c) && !wild(c) && c.r !== lead);
+
+    if (st.phase === 'respond') {
+      const same = hand.filter(c => c.r === lead && !wild(c));
+      const wilds = hand.filter(wild);
+      const junk = junkOf(hand);
+      const lastInRound = (me + 1) % st.n === st.leader;
+      if (teamOf(st, st.winner) === myTeam) {
+        // Levata e la echipa mea: dacă nimeni nu mai poate tăia sigur, pun un punct peste.
+        const leaderIsMate = teamOf(st, st.leader) === myTeam;
+        const fat = hand.filter(c => pts(c) && !wild(c) && c.r !== lead);
+        if (lastInRound && fat.length && (leaderIsMate || !othersMayCut(lead))) return playCard(fat[0]);
+        if (junk.length) { const singles = junk.filter(c => count(hand, c.r) === 1); return playCard(pick(singles.length ? singles : junk)); }
+        const rest = hand.filter(c => !wild(c));
+        return playCard(pick(rest.length ? rest : hand));
+      }
+      if (same.length) return playCard(same[0]);
+      if (wilds.length) {
+        const recut = unseen.some(c => c.r === lead || wild(c));
+        const hold = pile === 1 && wilds.length === 1 && recut && junk.length && rand() < 0.25;
+        if (pile >= 1 && !hold) return playCard(wilds[0]);
+      }
+      if (junk.length) { const singles = junk.filter(c => count(hand, c.r) === 1); return playCard(pick(singles.length ? singles : junk)); }
+      if (wilds.length) return playCard(wilds[0]);   // mai bine o carte care taie decât un punct cedat
+      return playCard(pick(hand));
+    }
+
+    if (st.phase === 'continue') {
+      if (teamOf(st, st.winner) === myTeam) return { type: 'pass' };
+      const opts = continueOptions(st);
+      const plain = opts.filter(c => !wild(c));
+      if (plain.length) return playCard(plain[0]);
+      const recut = unseen.some(c => c.r === lead || wild(c));
+      if (pile >= 2 || (pile >= 1 && (!recut || opts.length >= 2 || rand() < 0.5))) return playCard(opts[0]);
+      return { type: 'pass' };
+    }
+    throw new Error('Nicio mutare de făcut.');
+  }
+
+  return { ALLOWED, newDeal, legal, play, pass, resolve, drawOne, cuts, isWild, teamOf, teamsFor, wild8For,
+    continueOptions, pilePoints, score, pts, aiMove };
+})();
+/*ENGINE-END*/
+
+/*TAB-START*/
+const Tab = (() => {
+  // Valori: 2–10 cât scrie pe ele, valet 12, damă 13, rege 14, as 1 sau 11.
+  const RANKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14];
+  const SUITS = ['s', 'h', 'd', 'c'];
+  const ALLOWED = [2, 3, 4];
+  const teamOf = (st, seat) => (st.n === 3 ? seat : seat % 2);
+  const teamsFor = n => (n === 3 ? 3 : 2);
+  // Puncte: as, rege, damă, valet și 10 câte 1; 10 de romb 2; 2 de treflă 1.
+  const pts = c => (c.r === 10 ? (c.s === 'd' ? 2 : 1) : (c.r === 1 || c.r >= 12) ? 1 : (c.r === 2 && c.s === 'c') ? 1 : 0);
+  const sum = cards => cards.reduce((a, c) => a + pts(c), 0);
+  const targets = card => (card.r === 1 ? [1, 11] : [card.r]);
+
+  function newDeck(rand = Math.random) {
+    const d = [];
+    for (const s of SUITS) for (const r of RANKS) d.push({ r, s, id: r + s });
+    for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    return d;
+  }
+
+  // Câte 6 cărți fiecăruia (în 3, la ultima împărțire rămân câte 4).
+  function dealHands(st) {
+    const per = Math.min(6, Math.floor(st.deck.length / st.n));
+    for (let k = 0; k < per; k++) for (let i = 0; i < st.n; i++) st.hands[(st.dealer + 1 + i) % st.n].push(st.deck.pop());
+    st.turn = (st.dealer + 1) % st.n;
+  }
+
+  function newDeal(n, dealer = 0, rand = Math.random) {
+    if (!ALLOWED.includes(n)) throw new Error('Tabinet se joacă în 2, 3 sau 4.');
+    const st = {
+      g: 'tab', n, deck: newDeck(rand), hands: Array.from({ length: n }, () => []), table: [],
+      won: Array.from({ length: teamsFor(n) }, () => []), tabl: Array(teamsFor(n)).fill(0),
+      dealer, turn: (dealer + 1) % n, phase: 'play', lastCap: null, last: null, sweep: null, mv: 0
+    };
+    for (let i = 0; i < 4; i++) st.table.push(st.deck.pop());
+    dealHands(st);
+    return st;
+  }
+
+  // Tabelă pentru o listă de cărți: part[m] spune dacă submulțimea m se poate împărți în grupe de sumă v.
+  function partitions(cards, v) {
+    const n = cards.length, full = 1 << n;
+    const min = new Int16Array(full), aces = new Int8Array(full), single = new Uint8Array(full), part = new Uint8Array(full);
+    for (let m = 1; m < full; m++) {
+      const low = m & -m, i = 31 - Math.clz32(low), rest = m ^ low;
+      min[m] = min[rest] + cards[i].r; aces[m] = aces[rest] + (cards[i].r === 1 ? 1 : 0);
+      for (let k = 0; k <= aces[m]; k++) if (min[m] + 10 * k === v) { single[m] = 1; break; }   // asul de pe masă e 1 sau 11
+    }
+    part[0] = 1;
+    for (let m = 1; m < full; m++) {
+      const low = m & -m;
+      for (let sub = m; sub; sub = (sub - 1) & m) {
+        if ((sub & low) && single[sub] && part[m ^ sub]) { part[m] = 1; break; }
+      }
+    }
+    return part;
+  }
+
+  // Cărțile alese de pe masă se pot lua cu această carte?
+  function validTake(card, take) {
+    if (!take.length || take.length > 14) return false;
+    return targets(card).some(v => partitions(take, v)[(1 << take.length) - 1]);
+  }
+
+  // Cea mai bună luare posibilă cu o carte: întâi punctele, apoi numărul de cărți, cu bonus pentru tablă.
+  function bestCapture(st, card) {
+    const T = st.table.slice(0, 12), full = (1 << T.length) - 1;
+    let best = 0, top = 0;
+    for (const v of targets(card)) {
+      const part = partitions(T, v);
+      for (let m = 1; m <= full; m++) {
+        if (!part[m]) continue;
+        let w = 0;
+        for (let i = 0; i < T.length; i++) if (m >> i & 1) w += pts(T[i]) * 10 + 1;
+        if (m === full && T.length === st.table.length) w += 9;
+        if (w > top) { top = w; best = m; }
+      }
+    }
+    return T.filter((c, i) => best >> i & 1).map(c => c.id);
+  }
+
+  function play(st, id, takeIds = []) {
+    if (st.phase !== 'play') throw new Error('Nu se poate juca acum.');
+    const who = st.turn, hand = st.hands[who], i = hand.findIndex(c => c.id === id);
+    if (i < 0) throw new Error('Cartea nu e în mână: ' + id);
+    const card = hand[i];
+    const take = [...new Set(takeIds)].map(t => st.table.find(c => c.id === t));
+    if (take.some(c => !c)) throw new Error('Carte care nu e pe masă.');
+    if (take.length && !validTake(card, take)) throw new Error('Cărțile alese nu se pot lua cu această carte.');
+    hand.splice(i, 1);
+    const team = teamOf(st, who);
+    const lastCard = !st.deck.length && st.hands.every(h => !h.length);
+    let tabla = false;
+    if (take.length) {
+      st.table = st.table.filter(c => !take.includes(c));
+      st.won[team].push(card, ...take);
+      st.lastCap = who;
+      if (!st.table.length && !lastCard) { st.tabl[team]++; tabla = true; }   // ultima carte a turei nu face tablă
+    } else st.table.push(card);
+    st.last = { by: who, card, took: take, tabla };
+    st.mv++;
+    st.turn = (who + 1) % st.n;
+    if (st.hands.every(h => !h.length)) {
+      if (st.deck.length) dealHands(st);
+      else {
+        // Ce rămâne pe masă merge la ultimul care a luat cărți.
+        const to = st.lastCap === null ? st.dealer : st.lastCap;
+        st.sweep = { to, count: st.table.length };
+        st.won[teamOf(st, to)].push(...st.table);
+        st.table = [];
+        st.phase = 'over';
+      }
+    }
+    return st;
+  }
+
+  const live = st => st.won.map((w, t) => sum(w) + st.tabl[t]);       // punctele sigure de până acum
+
+  function score(st) {
+    const counts = st.won.map(w => w.length), top = Math.max(...counts);
+    const solo = counts.filter(x => x === top).length === 1;
+    return st.won.map((w, t) => {
+      const cards = sum(w), most = solo && counts[t] === top ? 3 : 0;
+      return { count: w.length, cards, tabl: st.tabl[t], most, total: cards + st.tabl[t] + most };
+    });
+  }
+
+  function aiMove(st, rand = Math.random, easy = false) {
+    const hand = st.hands[st.turn];
+    if (easy && rand() < 0.45) {
+      const c = hand[Math.floor(rand() * hand.length)];
+      return { id: c.id, take: rand() < 0.6 ? bestCapture(st, c) : [] };
+    }
+    const lastCard = !st.deck.length && st.hands.every((h, i) => (i === st.turn ? h.length === 1 : !h.length));
+    let best = null, top = -Infinity;
+    for (const c of hand) {
+      const take = bestCapture(st, c);
+      let s;
+      if (take.length) {
+        const cards = take.map(id => st.table.find(x => x.id === id));
+        s = 10 + 3 * (sum(cards) + pts(c)) + 0.5 * (cards.length + 1);
+        if (take.length === st.table.length && !lastCard) s += 3;                  // tablă
+      } else {
+        // Pun pe masă: mai bine o carte fără puncte și care nu lasă o tablă ușoară.
+        s = -3 * pts(c) - 0.05 * c.r;
+        const total = st.table.reduce((a, x) => a + x.r, 0) + c.r;
+        if (total <= 14) s -= 2.5;
+      }
+      s += rand() * 0.2;
+      if (s > top) { top = s; best = { id: c.id, take }; }
+    }
+    return best;
+  }
+
+  return { ALLOWED, newDeal, play, validTake, bestCapture, score, live, pts, teamOf, teamsFor, aiMove };
+})();
+/*TAB-END*/
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const LABEL = { 7: '7', 8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+  const RANK_NAME = { 7: 'Șapte', 8: 'Opt', 9: 'Nouă', 10: 'Zece', 11: 'Valet', 12: 'Damă', 13: 'Rege', 14: 'As' };
+  const SUIT_NAME = { s: 'de pică', h: 'de inimă roșie', d: 'de romb', c: 'de treflă' };
+  const ART = { 7: 'un 7', 8: 'un 8', 9: 'un 9', 10: 'un 10', 11: 'un valet', 12: 'o damă', 13: 'un rege', 14: 'un as' };
+  const TLABEL = { 1: 'A', 12: 'J', 13: 'Q', 14: 'K' };
+  const TNAME = { 1: 'As', 2: 'Doi', 3: 'Trei', 4: 'Patru', 5: 'Cinci', 6: 'Șase', 7: 'Șapte', 8: 'Opt', 9: 'Nouă', 10: 'Zece', 12: 'Valet', 13: 'Damă', 14: 'Rege' };
+  const TARGETS = {
+    septica: [[0, 'Partide libere'], [2, 'Până la 2 partide câștigate'], [3, 'Până la 3 partide câștigate'], [5, 'Până la 5 partide câștigate']],
+    tabinet: [[0, 'O singură tură'], [51, 'Până la 51 de puncte'], [101, 'Până la 101 puncte']]
+  };
+  const CODE_CHARS = 'ABCDEFGHJKLMNPRSTUVXZ';
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const params = new URLSearchParams(location.search);
+  const DEMO = params.get('demo') === '1';          // mod de probă, fără server, între file ale aceluiași browser
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* fără stocare */ } }
+  };
+  let pid = (DEMO && params.get('pid')) || store.get('septica-pid');
+  if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store.set('septica-pid', pid); }
+
+  // ---------- Rețea: aceeași interfață pentru jocul cu boți, proba locală și Firebase ----------
+  function memoryNet() {
+    const rooms = {}, subs = {};
+    const emit = code => setTimeout(() => (subs[code] || []).forEach(f => f(JSON.parse(rooms[code]), null)), 0);
+    return {
+      tx(code, fn) {
+        const cur = rooms[code] ? JSON.parse(rooms[code]) : null;
+        const out = fn(cur, null);
+        if (out === undefined) return Promise.resolve({ committed: false, room: cur });
+        rooms[code] = JSON.stringify(out); emit(code);
+        return Promise.resolve({ committed: true, room: JSON.parse(rooms[code]) });
+      },
+      sub(code, cb) {
+        (subs[code] = subs[code] || []).push(cb);
+        if (rooms[code]) emit(code);
+        return () => { subs[code] = subs[code].filter(f => f !== cb); };
+      }
+    };
+  }
+
+  function demoNet() {
+    const key = code => 'septica-demo-' + code, pkey = code => 'septica-demo-p-' + code + '-', subs = {};
+    const read = code => { const v = store.get(key(code)); return v ? JSON.parse(v) : null; };
+    const presentOf = code => {
+      const out = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k.startsWith(pkey(code)) && Date.now() - Number(localStorage.getItem(k)) < 2500) out.push(k.slice(pkey(code).length));
+        }
+      } catch (e) { /* fără stocare */ }
+      return out;
+    };
+    const emit = code => setTimeout(() => { const r = read(code); if (r) (subs[code] || []).forEach(f => f(r, presentOf(code))); }, 0);
+    window.addEventListener('storage', e => { for (const code in subs) if (e.key === key(code)) emit(code); });
+    setInterval(() => { for (const code in subs) if (subs[code].length) emit(code); }, 1000);
+    return {
+      tx(code, fn) {
+        const cur = read(code), out = fn(cur, presentOf(code));
+        if (out === undefined) return Promise.resolve({ committed: false, room: cur });
+        store.set(key(code), JSON.stringify(out)); emit(code);
+        return Promise.resolve({ committed: true, room: read(code) });
+      },
+      sub(code, cb) { (subs[code] = subs[code] || []).push(cb); emit(code); return () => { subs[code] = subs[code].filter(f => f !== cb); }; },
+      presence(code, id) {
+        const beat = () => store.set(pkey(code) + id, String(Date.now()));
+        beat();
+        const t = setInterval(beat, 800);
+        return () => { clearInterval(t); try { localStorage.removeItem(pkey(code) + id); } catch (e) { /* nimic */ } };
+      }
+    };
+  }
+
+  function loadScript(src) {
+    return new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = ok; s.onerror = () => fail(new Error('Nu am putut încărca ' + src));
+      document.head.append(s);
+    });
+  }
+
+  let fbPromise = null;
+  function firebaseNet() {
+    if (!fbPromise) {
+      const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+      fbPromise = loadScript(base + 'firebase-app-compat.js')
+        .then(() => loadScript(base + 'firebase-database-compat.js'))
+        .then(() => {
+          firebase.initializeApp(FIREBASE_CONFIG);
+          const db = firebase.database();
+          const ref = code => db.ref('rooms/' + code);
+          const parse = v => (v && v.json ? JSON.parse(v.json) : null);
+          const here = v => (v && v.p ? Object.keys(v.p) : []);
+          return {
+            tx(code, fn) {
+              return ref(code).transaction(cur => {
+                const out = fn(parse(cur), cur ? here(cur) : null);
+                // Fără date locale încă: întoarcem null ca serverul să ne dea valoarea reală.
+                if (out === undefined) return cur === null ? null : undefined;
+                const next = { v: ((cur && cur.v) || 0) + 1, json: JSON.stringify(out) };
+                if (cur && cur.p) next.p = cur.p;          // lista celor conectați rămâne neatinsă
+                return next;
+              }, undefined, false).then(r => ({ committed: r.committed, room: parse(r.snapshot.val()) }));
+            },
+            sub(code, cb) {
+              const h = ref(code).on('value', s => { const v = s.val(), r = parse(v); if (r) cb(r, here(v)); });
+              return () => ref(code).off('value', h);
+            },
+            // Serverul șterge singur semnul de prezență când se pierde legătura.
+            presence(code, id) {
+              const conn = db.ref('.info/connected'), me = ref(code).child('p/' + id);
+              const h = conn.on('value', s => { if (s.val() === true) me.onDisconnect().remove().then(() => me.set(true)); });
+              return () => { conn.off('value', h); me.onDisconnect().cancel(); me.remove(); };
+            }
+          };
+        });
+      fbPromise.catch(() => { fbPromise = null; });
+    }
+    return fbPromise;
+  }
+
+  const onlineReady = DEMO || !!FIREBASE_CONFIG;
+  const onlineNet = () => (DEMO ? Promise.resolve(demoNet()) : firebaseNet());
+
+  // ---------- Starea aplicației ----------
+  let net = null, code = null, room = null, prev = null, unsub = null;
+  let timer = null, lastFocus = null;
+  let kind = store.get('septica-joc') === 'tabinet' ? 'tabinet' : 'septica';     // jocul ales pe prima pagină
+  let sel = null, take = new Set(), selMv = -1, tabShown = new Set();
+  const isTab = r => !!r && r.kind === 'tabinet';
+  const rulesOf = r => (isTab(r) ? Tab : Engine);
+  const maxSeats = r => (isTab(r) ? 4 : 6);
+  let lastJson = '';
+  let present = null, stopPresence = null, awayTimer = null, away = {}, kicked = {};
+  const TURN = (DEMO && Number(params.get('turn'))) || 30000;       // timpul pentru o mutare, la mesele online
+  const SAY = ['Bravo!', 'Bine jucat!', 'Hai mai repede!', 'Noroc chior!', 'Of…', 'Mulțumesc!', '👍', '😂', '😡', '👏'];
+  const SUIT_CH = { s: '♠', h: '♥', d: '♦', c: '♣' };
+  let settings = Object.assign({ auto: false, sound: true, vibe: true }, (() => { try { return JSON.parse(store.get('septica-set') || '{}'); } catch (e) { return {}; } })());
+  let turnKey = '', turnEnd = 0, clockTimer = null, notified = '', seenSay = null, leaveArm = null, audio = null;
+  const GRACE = (DEMO && Number(params.get('grace'))) || 15000;   // timpul de revenire după deconectare
+  let handShown = new Set(), trickShown = new Set(), shownDeal = null;
+
+  const seatOf = r => r.players.findIndex(p => p.id === pid);
+  const isHost = r => r.host === pid;
+  const points = n => `${n} ${n === 1 ? 'punct' : 'puncte'}`;
+  const myName = () => ($('name').value.trim().slice(0, 14) || 'Jucător');
+  const fail = msg => { $('home-err').textContent = msg; };
+
+  function showKind(k) {
+    const tab = k === 'tabinet';
+    $('mark').textContent = tab ? 'Tabinet' : 'Șeptică';
+    document.title = tab ? 'Tabinet' : 'Șeptică';
+    $('pick-septica').setAttribute('aria-checked', String(!tab));
+    $('pick-tabinet').setAttribute('aria-checked', String(tab));
+    $('rules-septica').hidden = tab; $('rules-tabinet').hidden = !tab;
+  }
+
+  function show(id) {
+    for (const s of ['home', 'lobby', 'game']) $(s).hidden = s !== id;
+    $('btn-leave').hidden = id === 'home';
+    if (id !== 'game') { $('result').hidden = true; $('closed').hidden = true; $('away').hidden = true; }
+  }
+
+  function setUrl(c) {
+    try { history.replaceState(null, '', c ? '?masa=' + c + (DEMO ? '&demo=1&pid=' + pid : '') : location.pathname + (DEMO ? '?demo=1&pid=' + pid : '')); } catch (e) { /* în unele cadre nu se poate */ }
+  }
+
+  function enter(n, c) {
+    if (unsub) unsub();
+    clearTimeout(timer);
+    net = n; code = c; room = null; prev = null; present = null; away = {}; kicked = {};
+    turnKey = ''; notified = ''; seenSay = null;
+    if (stopPresence) stopPresence();
+    stopPresence = net.presence ? net.presence(code, pid) : null;
+    store.set('septica-masa', net.presence ? code : '');
+    unsub = net.sub(code, onRoom);
+  }
+
+  function leave(msg) {
+    const r = room, n = net, c = code;
+    if (unsub) unsub();
+    if (stopPresence) stopPresence();
+    clearTimeout(timer); clearInterval(awayTimer); clearInterval(clockTimer); clockTimer = null;
+    $('clock').hidden = true; closeSay();
+    stopPresence = null; awayTimer = null; away = {}; present = null;
+    store.set('septica-masa', '');
+    $('away').hidden = true; $('closed').hidden = true;
+    unsub = null; net = null; code = null; room = null; prev = null;
+    if (n && r && r.status === 'lobby' && r.online && !isHost(r)) {
+      n.tx(c, x => { if (!x || x.status !== 'lobby') return; x.players = x.players.filter(p => p.id !== pid); return x; }).catch(() => {});
+    }
+    setUrl(null);
+    show('home'); showKind(kind);
+    fail(msg || '');
+  }
+
+  function onRoom(r, here) {
+    if (seatOf(r) < 0) return leave('Nu mai ești la masa aceasta.');
+    const json = JSON.stringify(r);
+    if (room && json === lastJson) {                // s-a schimbat doar cine e conectat: nu redesenez masa
+      present = here || null; watchAway();
+      if (r.status === 'lobby') renderLobby();
+      return;
+    }
+    lastJson = json;
+    showKind(r.kind || 'septica');
+    prev = room; room = r; present = here || null;
+    const mine = r.players[seatOf(r)];
+    if (mine.away && r.status !== 'closed') {       // m-am întors: îmi iau locul înapoi de la bot
+      act(x => { const p = x.players.find(q => q.id === pid); if (!p || !p.away) return false; delete p.bot; delete p.away; });
+    }
+    watchAway();
+    if (r.status === 'lobby') { show('lobby'); renderLobby(); clearTimeout(timer); clearInterval(clockTimer); clockTimer = null; seenSay = r.sayN || 0; return; }
+    show('game');
+    if (isTab(r)) renderTab(); else renderGame();
+    showSays(r);
+    $('say-wrap').hidden = !r.online;
+    if (r.status !== 'playing') { clearInterval(clockTimer); clockTimer = null; $('clock').hidden = true; }
+    if (r.status === 'closed') {
+      clearTimeout(timer);
+      $('result').hidden = true;
+      $('closed-note').textContent = `${r.closedBy || 'Celălalt jucător'} s-a deconectat și nu a revenit în 15 secunde.`;
+      if ($('closed').hidden) { $('closed').hidden = false; $('btn-closed').focus(); }
+      return;
+    }
+    if (r.status === 'over') { clearTimeout(timer); showResult(); } else { $('result').hidden = true; schedule(); }
+  }
+
+  // Cine lipsește de la masă: are 15 secunde să revină. Apoi, în 2 jocul se închide,
+  // iar la mesele mai mari îi ia locul un bot. Oricine e prezent poate aplica regula, o singură dată.
+  function watchAway() {
+    const r = room, on = r && r.online && present && r.status === 'playing';
+    const now = Date.now();
+    if (!on) away = {};
+    else {
+      for (const p of r.players) {
+        if (p.bot || p.id === pid || present.includes(p.id)) delete away[p.id];
+        else if (!away[p.id]) away[p.id] = now;
+      }
+      for (const id in away) if (!r.players.some(p => p.id === id && !p.bot)) delete away[id];
+    }
+    const ids = Object.keys(away);
+    if (!ids.length) { clearInterval(awayTimer); awayTimer = null; $('away').hidden = true; return; }
+    const first = ids.sort((a, b) => away[a] - away[b])[0];
+    const left = Math.max(0, Math.ceil((away[first] + GRACE - now) / 1000));
+    const name = r.players.find(p => p.id === first).name;
+    $('away').hidden = false;
+    $('away').textContent = `${name} s-a deconectat. Mai are ${left} ${left === 1 ? 'secundă' : 'secunde'} să revină, apoi ${r.players.length === 2 ? 'jocul se închide' : 'îi ia locul un bot'}.`;
+    for (const id of ids) if (now - away[id] >= GRACE && !kicked[id + ':' + away[id]]) { kicked[id + ':' + away[id]] = true; dropPlayer(id); }
+    if (!awayTimer) awayTimer = setInterval(watchAway, 500);
+  }
+
+  function dropPlayer(id) {
+    net.tx(code, (r, here) => {
+      if (!r || r.status !== 'playing') return;
+      const p = r.players.find(q => q.id === id);
+      if (!p || p.bot || (here && here.includes(id))) return;
+      if (r.players.length === 2) { r.status = 'closed'; r.closedBy = p.name; return r; }
+      p.bot = true; p.away = true;
+      if (r.host === id) { const h = r.players.find(q => !q.bot); if (h) r.host = h.id; }
+      return r;
+    }).catch(e => console.error(e));
+  }
+
+  const act = fn => net.tx(code, r => { if (!r) return; if (fn(r) === false) return; return r; }).catch(e => console.error(e));
+  const move = (mv, fn) => act(r => {
+    const st = r.game;
+    if (!st || r.status !== 'playing' || st.mv !== mv) return false;
+    return fn(st, r);
+  });
+
+  function matchDone(r) {
+    if (!r.target || !r.tally) return false;
+    if (!isTab(r)) return Math.max(...r.tally.w) >= r.target;
+    const top = Math.max(...r.tally.pts);                 // la Tabinet: puncte adunate, cu un singur lider
+    return top >= r.target && r.tally.pts.filter(x => x === top).length === 1;
+  }
+
+  function startDeal(r) {
+    const n = r.players.length, R = rulesOf(r);
+    if (!R.ALLOWED.includes(n)) return false;
+    if (!r.tally || r.tally.n !== n || matchDone(r)) r.tally = { n, w: Array(R.teamsFor(n)).fill(0), pts: Array(R.teamsFor(n)).fill(0), d: 0 };
+    r.deal = (r.deal || 0) + 1;
+    r.game = isTab(r) ? Tab.newDeal(n, r.deal % n) : Engine.newDeal(n, r.deal % n, Math.random, r.mode === 'chaos');
+    r.status = 'playing';
+  }
+
+  // Tabinet: când s-a jucat ultima carte, închei tura și adun punctele.
+  function tabOver(s, r) {
+    if (s.phase !== 'over') return;
+    r.status = 'over';
+    const tot = Tab.score(s).map(x => x.total), top = Math.max(...tot), win = tot.map((x, i) => (x === top ? i : -1)).filter(i => i >= 0);
+    tot.forEach((x, i) => { r.tally.pts[i] += x; });
+    if (win.length === 1) r.tally.w[win[0]]++; else r.tally.d++;
+  }
+
+  function newRoom(c, online) {
+    return { code: c, kind, online, host: pid, players: [{ id: pid, name: myName() }], status: 'lobby', game: null, deal: 0, tally: null, bots: 0, target: 0, botLevel: 'normal', say: [], sayN: 0 };
+  }
+  function addBot(r) {
+    if (r.players.length >= maxSeats(r)) return false;
+    r.bots = (r.bots || 0) + 1;
+    r.players.push({ id: 'bot' + r.bots, name: 'Bot ' + r.bots, bot: true });
+  }
+
+  // ---------- Ecranul de start ----------
+  function playSolo() {
+    store.set('septica-nume', myName());
+    const n = memoryNet();
+    n.tx('SOLO', () => { const r = newRoom('SOLO', false); addBot(r); return r; });
+    enter(n, 'SOLO');
+  }
+
+  async function createTable() {
+    store.set('septica-nume', myName());
+    fail('');
+    try {
+      const n = await onlineNet();
+      for (let i = 0; i < 6; i++) {
+        let c = '';
+        for (let k = 0; k < 4; k++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+        const res = await n.tx(c, r => (r ? undefined : newRoom(c, true)));
+        if (res.committed) { setUrl(c); enter(n, c); return; }
+      }
+      fail('Nu am putut crea masa. Încearcă din nou.');
+    } catch (e) { console.error(e); fail('Nu mă pot conecta la server. Verifică internetul și încearcă din nou.'); }
+  }
+
+  async function joinTable(c, quiet) {
+    c = (c || '').toUpperCase().replace(/[^A-Z]/g, '');
+    if (c.length !== 4) return fail('Codul mesei are 4 litere.');
+    store.set('septica-nume', myName());
+    fail('');
+    try {
+      const n = await onlineNet();
+      const res = await n.tx(c, r => {
+        if (!r || r.players.some(p => p.id === pid)) return;
+        if (quiet || r.status !== 'lobby' || r.players.length >= maxSeats(r)) return;   // revenirea automată nu adaugă pe nimeni
+        r.players.push({ id: pid, name: myName() });
+        return r;
+      });
+      const r = res.room;
+      if (quiet && (!r || seatOf(r) < 0)) { store.set('septica-masa', ''); return; }
+      if (!r) return fail('Nu există nicio masă cu codul ' + c + '.');
+      if (seatOf(r) < 0) return fail(r.status !== 'lobby' ? 'Jocul a început deja la masa aceasta.' : `Masa e plină, sunt deja ${maxSeats(r)} jucători.`);
+      setUrl(c); enter(n, c);
+    } catch (e) { console.error(e); fail('Nu mă pot conecta la server. Verifică internetul și încearcă din nou.'); }
+  }
+
+  // ---------- Masa de așteptare ----------
+  const LOBBY_INFO = {
+    septica: {
+      1: 'E nevoie de cel puțin doi la masă. Cheamă un prieten sau adaugă un bot.',
+      2: 'În 2: unu la unu. Taie șeptarii.',
+      3: 'În 3: fiecare pentru el. Se scot doi optari, iar ceilalți doi taie ca șeptarii.',
+      4: 'În 4: 2 contra 2. Coechipierii stau din doi în doi.',
+      5: 'În 5 nu se joacă. Mai adaugă un jucător sau scoate unul.',
+      6: 'În 6: 3 contra 3. Se scot doi optari, iar ceilalți doi taie ca șeptarii.'
+    },
+    tabinet: {
+      1: 'E nevoie de cel puțin doi la masă. Cheamă un prieten sau adaugă un bot.',
+      2: 'În 2: unu la unu, patru împărțiri de câte 6 cărți.',
+      3: 'În 3: fiecare pentru el. La ultima împărțire primiți câte 4 cărți.',
+      4: 'În 4: 2 contra 2. Coechipierii stau față în față.'
+    }
+  };
+
+  function renderLobby() {
+    const r = room, n = r.players.length, host = isHost(r), teams = n === 4 || n === 6, R = rulesOf(r), k = r.kind || 'septica';
+    $('lobby-online').hidden = !r.online;
+    if (r.online) {
+      $('lobby-code').textContent = r.code;
+      $('lobby-link').value = location.origin + location.pathname + '?masa=' + r.code;
+    }
+    $('lobby-count').textContent = `${isTab(r) ? 'Tabinet' : 'Șeptică'} · jucători (${n} din ${maxSeats(r)})`;
+    const list = $('lobby-players');
+    list.textContent = '';
+    r.players.forEach((p, i) => {
+      const li = document.createElement('li');
+      if (teams) li.className = i % 2 ? 'tb' : 'ta';
+      const nm = document.createElement('span'); nm.className = 'pn';
+      nm.textContent = p.name + (p.id === pid ? ' (tu)' : '');
+      const tag = document.createElement('span'); tag.className = 'tag';
+      tag.textContent = [teams ? (i % 2 ? 'Echipa B' : 'Echipa A') : '', p.id === r.host ? 'gazdă' : '', p.bot ? 'bot' : '', r.online && present && !p.bot && !present.includes(p.id) ? 'deconectat' : ''].filter(Boolean).join(' · ');
+      const grow = document.createElement('span'); grow.className = 'grow';
+      li.append(nm, tag, grow);
+      if (host && p.id !== pid) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'ghost'; b.textContent = 'Scoate';
+        b.setAttribute('aria-label', 'Scoate de la masă: ' + p.name);
+        b.addEventListener('click', () => act(x => { if (x.status !== 'lobby') return false; x.players = x.players.filter(q => q.id !== p.id); }));
+        li.append(b);
+      }
+      list.append(li);
+    });
+    $('lobby-info').textContent = (LOBBY_INFO[k][n] || '') + (!isTab(r) && r.mode === 'chaos' && R.ALLOWED.includes(n) ? ` Chaos: fiecare primește ${(Engine.wild8For(n) ? 30 : 32) / n} cărți de la început.` : '');
+    $('host-actions').hidden = !host;
+    $('lobby-wait').hidden = host;
+    $('btn-bot').disabled = n >= maxSeats(r);
+    $('btn-shuffle').disabled = n < 3;
+    $('btn-start').disabled = !R.ALLOWED.includes(n);
+    if ($('opt-target').dataset.kind !== k) {
+      $('opt-target').textContent = ''; $('opt-target').dataset.kind = k;
+      for (const [v, label] of TARGETS[k]) { const o = document.createElement('option'); o.value = String(v); o.textContent = label; $('opt-target').append(o); }
+    }
+    $('opt-target').value = String(r.target || 0); $('opt-target').disabled = !host;
+    $('opt-bots').value = r.botLevel || 'normal'; $('opt-bots').disabled = !host;
+    $('opt-mode-wrap').hidden = isTab(r); $('opt-mode').value = r.mode === 'chaos' ? 'chaos' : 'clasic'; $('opt-mode').disabled = !host;
+  }
+
+  // ---------- Jocul ----------
+  function suit(s) { return `<svg class="suit" viewBox="0 0 100 100" aria-hidden="true"><use href="#suit-${s}"/></svg>`; }
+
+  function cardEl(card, tag, tab) {
+    const el = document.createElement(tag);
+    const p = tab ? Tab.pts(card) : Engine.pts(card), label = tab ? (TLABEL[card.r] || card.r) : LABEL[card.r];
+    el.className = 'card ' + (card.s === 'h' || card.s === 'd' ? 'red' : 'black');
+    el.innerHTML = `<span class="idx"><b>${label}</b>${suit(card.s)}</span><span class="pip">${suit(card.s)}</span>`
+      + (p ? `<span class="plus">+${p}</span>` : '');
+    el.setAttribute('aria-label', `${tab ? TNAME[card.r] : RANK_NAME[card.r]} ${SUIT_NAME[card.s]}` + (p ? `, ${points(p)}` : ''));
+    if (tag === 'div') el.setAttribute('role', 'img');
+    return el;
+  }
+
+  const nameOf = seat => room.players[seat].name + (room.players[seat].away ? ' (bot)' : '');
+
+  function teamLabel(st, t, me) {
+    const mine = Engine.teamOf(st, me);
+    if (st.n === 3) return t === me ? 'Tu' : nameOf(t);
+    if (st.n === 2) return t === mine ? 'Tu' : nameOf(1 - me);
+    return t === mine ? 'Echipa ta' : 'Adversarii';
+  }
+
+  function sideEl(label, n, cls, members) {
+    const d = document.createElement('div'); d.className = 'side ' + cls;
+    const w = document.createElement('span'); w.className = 'who'; w.textContent = label;
+    const v = document.createElement('span'); v.className = 'num'; v.textContent = n;
+    d.append(w, v);
+    if (members) { const m = document.createElement('span'); m.className = 'members'; m.textContent = members; d.append(m); }
+    return d;
+  }
+
+  // Cine e în fiecare echipă, în ordinea de la masă, cu mine primul.
+  function membersOf(st, team, me) {
+    if (st.n < 4) return '';
+    const out = [];
+    for (let k = 0; k < st.n; k++) { const seat = (me + k) % st.n; if (Engine.teamOf(st, seat) === team) out.push(seat === me ? 'Tu' : nameOf(seat)); }
+    return out.join(', ');
+  }
+
+  function renderScore(st, me) {
+    const sc = Engine.score(st), box = $('score'), mine = Engine.teamOf(st, me);
+    box.textContent = '';
+    box.classList.toggle('three', st.n === 3);
+    if (st.n === 3) box.classList.remove('teams');
+    if (st.n === 3) {
+      for (let k = 0; k < 3; k++) { const t = (me + k) % 3; box.append(sideEl(teamLabel(st, t, me), sc[t], 'you')); }
+      return;
+    }
+    const other = 1 - mine;
+    const tr = document.createElement('div'); tr.className = 'track'; tr.setAttribute('role', 'img');
+    tr.setAttribute('aria-label', `${teamLabel(st, mine, me)}: ${points(sc[mine])}. ${teamLabel(st, other, me)}: ${points(sc[other])}. Din 8.`);
+    for (let i = 0; i < 8; i++) {
+      if (i === 4) { const m = document.createElement('span'); m.className = 'mid'; tr.append(m); }
+      const d = document.createElement('span');
+      d.className = 'dot' + (i < sc[mine] ? ' you' : i >= 8 - sc[other] ? ' cpu' : '');
+      tr.append(d);
+    }
+    box.classList.toggle('teams', st.n >= 4);
+    box.append(sideEl(teamLabel(st, mine, me), sc[mine], 'you', membersOf(st, mine, me)), tr, sideEl(teamLabel(st, other, me), sc[other], 'cpu', membersOf(st, other, me)));
+  }
+
+  function renderOpps(st, me) {
+    const box = $('opps'), mine = Engine.teamOf(st, me);
+    box.textContent = '';
+    const playing = ['lead', 'respond', 'continue', 'draw', 'play'].includes(st.phase);
+    for (let k = 1; k < st.n; k++) {
+      const seat = (me + k) % st.n;
+      const d = document.createElement('div');
+      d.id = 'seat-' + seat;
+      d.className = 'seat' + (st.n >= 4 ? (Engine.teamOf(st, seat) === mine ? ' mate' : ' foe') : '') + (playing && st.turn === seat ? ' turn' : '');
+      const nm = document.createElement('span'); nm.className = 'sn'; nm.textContent = nameOf(seat);
+      const minis = document.createElement('span'); minis.className = 'minis';
+      const cnt = st.hands[seat].length;
+      for (let i = 0; i < Math.min(cnt, cnt > 6 ? 1 : 6); i++) { const b = document.createElement('span'); b.className = 'back'; minis.append(b); }
+      if (cnt > 6) { const m = document.createElement('span'); m.className = 'more'; m.textContent = '× ' + cnt; minis.append(m); }
+      d.setAttribute('aria-label', `${nameOf(seat)}: ${st.hands[seat].length} cărți` + (st.n >= 4 ? (Engine.teamOf(st, seat) === mine ? ', coechipier' : ', adversar') : ''));
+      d.append(nm);
+      if (st.n >= 4) { const role = document.createElement('span'); role.className = 'role'; role.textContent = Engine.teamOf(st, seat) === mine ? 'coechipier' : 'adversar'; d.append(role); }
+      d.append(minis);
+      box.append(d);
+    }
+  }
+
+  function renderStock(st, me) {
+    const n = st.deck.length, can = st.phase === 'draw' && st.turn === me && room.status === 'playing' && !settings.auto;
+    const el = $('stock');
+    el.classList.toggle('empty', n === 0);
+    el.classList.toggle('can-draw', can);
+    el.disabled = !can;
+    el.setAttribute('aria-label', can ? `Trage o carte din pachet, ${n} rămase` : `Pachet, ${n} cărți`);
+    $('stock-n').textContent = n;
+    $('stock-lbl').textContent = !n ? (st.chaos ? 'fără pachet' : 'pachet gol') : can ? 'trage o carte' : 'în pachet';
+  }
+
+  function renderTrick(st, me) {
+    const box = $('trick');
+    box.textContent = '';
+    box.className = 'trick';
+    if (!st.trick.length) {
+      const e = document.createElement('p'); e.className = 'trick-empty'; e.textContent = 'Aici se joacă levata.';
+      box.append(e);
+      trickShown = new Set();
+      $('pile-info').textContent = '';
+      return;
+    }
+    if (st.trick.length > 8) box.classList.add('s'); else if (st.trick.length > 4) box.classList.add('m');
+    let hold = 0;   // cartea care ține levata: ultima care a tăiat sau, dacă nu a tăiat nimeni, prima
+    st.trick.forEach((t, i) => { if (i > 0 && Engine.cuts(st, t.card)) hold = i; });
+    st.trick.forEach((t, i) => {
+      const wrap = document.createElement('div'); wrap.className = 'tc';
+      const el = cardEl(t.card, 'div');
+      if (i === 0) el.classList.add('first');
+      if (i === hold) el.classList.add('holds');
+      if (!trickShown.has(t.card.id)) el.classList.add(t.by === me ? 'enter-p' : 'enter-c');
+      const by = document.createElement('span');
+      by.className = 'by' + (st.n >= 4 ? (Engine.teamOf(st, t.by) === Engine.teamOf(st, me) ? ' mate' : ' foe') : '');
+      by.textContent = t.by === me ? 'tu' : nameOf(t.by);
+      wrap.append(el, by);
+      box.append(wrap);
+    });
+    trickShown = new Set(st.trick.map(t => t.card.id));
+    const info = $('pile-info');
+    info.textContent = 'Pe masă: ';
+    const b = document.createElement('strong'); b.textContent = points(Engine.pilePoints(st));
+    const mate = st.n >= 4 && st.winner !== me && Engine.teamOf(st, st.winner) === Engine.teamOf(st, me);
+    const foe = st.n >= 4 && Engine.teamOf(st, st.winner) !== Engine.teamOf(st, me);
+    info.append(b, ` · levata e la ${st.winner === me ? 'tine' : nameOf(st.winner)}${mate ? ' (echipa ta)' : foe ? ' (adversar)' : ''}`);
+    box.classList.toggle('ours', st.n >= 4 && !foe); box.classList.toggle('theirs', foe);
+  }
+
+  function renderHand(st, me) {
+    const box = $('hand');
+    box.textContent = '';
+    const mine = room.status === 'playing' && st.turn === me && ['lead', 'respond', 'continue'].includes(st.phase);
+    const legal = new Set(mine ? Engine.legal(st).map(c => c.id) : []);
+    const hand = st.hands[me].slice().sort((a, b) => a.r - b.r || a.s.localeCompare(b.s));
+    for (const c of hand) {
+      const el = cardEl(c, 'button');
+      el.type = 'button';
+      el.disabled = !legal.has(c.id);
+      if (!mine) el.classList.add('wait');
+      if (mine && st.phase !== 'lead' && Engine.cuts(st, c)) {
+        el.classList.add('cuts');
+        if (st.n >= 4 && st.phase === 'respond' && Engine.teamOf(st, st.winner) === Engine.teamOf(st, me)) el.classList.add('soft');
+      }
+      if (!handShown.has(c.id)) el.classList.add('drawn');
+      el.addEventListener('click', () => move(st.mv, s => { if (s.turn !== me || !Engine.legal(s).some(x => x.id === c.id)) return false; Engine.play(s, c.id); }));
+      box.append(el);
+    }
+    handShown = new Set(hand.map(c => c.id));
+    $('btn-take').hidden = true; $('btn-drop').hidden = true; box.classList.remove('six'); box.classList.toggle('many', hand.length > 4);
+    const b = $('btn-pass');
+    b.hidden = !(mine && st.phase === 'continue');
+    b.textContent = Engine.teamOf(st, st.winner) === Engine.teamOf(st, me) ? 'Ia levata' : 'Lasă levata';
+  }
+
+  function cutWord(st) {
+    const parts = [];
+    if (!Engine.isWild(st, { r: st.leadRank })) parts.push(ART[st.leadRank]);
+    parts.push('un 7');
+    if (st.wild8) parts.push('un 8');
+    return parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' sau ' + parts[parts.length - 1];
+  }
+
+  function statusText(st, me) {
+    const mine = st.turn === me, who = nameOf(st.turn);
+    const myTeam = Engine.teamOf(st, me);
+    if (st.phase === 'lead' || st.phase === 'draw') {
+      const l = st.last, gain = l && l.points ? ` (+${l.points})` : '';
+      const pre = !l ? '' : l.winner === me ? `Ai luat levata${gain}. ` : `${nameOf(l.winner)} a luat levata${gain}. `;
+      if (st.phase === 'draw') return pre + (mine ? (settings.auto ? 'Tragi o carte…' : 'Apasă pe pachet ca să tragi o carte.') : `${who} trage o carte…`);
+      return pre + (mine ? 'Deschizi tu. Joacă orice carte.' : `${who} deschide…`);
+    }
+    if (st.phase === 'respond') {
+      if (!mine) return `${who} răspunde…`;
+      const can = st.hands[me].some(c => Engine.cuts(st, c));
+      if (st.n >= 4 && Engine.teamOf(st, st.winner) === myTeam) {
+        return `Levata e la ${st.winner === me ? 'tine' : 'coechipierul tău, ' + nameOf(st.winner)}. Nu e nevoie să tai, dă orice carte.`;
+      }
+      const foe = st.n >= 4 ? `Levata e la adversar, ${nameOf(st.winner)}. ` : '';
+      return foe + (can ? `Tai cu ${cutWord(st)} ori dai altă carte.` : 'Nu ai cu ce tăia. Dă orice carte.');
+    }
+    if (st.phase === 'continue') {
+      if (!mine) return `${who} se gândește…`;
+      return Engine.teamOf(st, st.winner) === myTeam
+        ? `Levata e la ${st.winner === me ? 'tine' : 'echipa ta'}. Ia levata sau mai pune ${cutWord(st)}.`
+        : `${nameOf(st.winner)} a tăiat. Taie înapoi cu ${cutWord(st)} sau lasă levata.`;
+    }
+    if (st.phase === 'resolve') {
+      const n = Engine.pilePoints(st);
+      return `Levata merge la ${st.winner === me ? 'tine' : nameOf(st.winner)}, ${n ? 'cu ' + points(n) : 'fără puncte'}.`;
+    }
+    return 'Partida s-a încheiat.';
+  }
+
+  // Cartea zboară din pachet spre cel care trage.
+  function fly(target, big) {
+    const from = $('stock').querySelector('.back').getBoundingClientRect();
+    if (reduced || !target || !from.width) return;
+    const box = target.getBoundingClientRect();
+    const el = document.createElement('span');
+    el.className = 'back fly';
+    el.style.left = from.left + 'px'; el.style.top = from.top + 'px'; el.style.width = from.width + 'px';
+    document.body.append(el);
+    if (!el.animate) return el.remove();
+    const dx = box.left + box.width / 2 - (from.left + from.width / 2);
+    const dy = box.top + box.height / 2 - (from.top + from.height / 2);
+    const k = big ? 1.2 : .4;
+    el.animate([
+      { transform: 'translate(0,0) rotate(0) scale(1)' },
+      { transform: `translate(${dx * .5}px, ${dy * .5 - 26}px) rotate(${big ? 10 : -10}deg) scale(${(1 + k) / 2})`, offset: .55 },
+      { transform: `translate(${dx}px, ${dy}px) perspective(600px) rotateY(90deg) scale(${k})` }
+    ], { duration: 380, easing: 'ease-in-out' }).onfinish = () => el.remove();
+  }
+
+  function renderGame() {
+    const st = room.game, me = seatOf(room);
+    if (shownDeal !== room.deal) { shownDeal = room.deal; handShown = new Set(); trickShown = new Set(); }
+    $('score').classList.remove('tabsc');
+    renderScore(st, me); renderOpps(st, me); renderStock(st, me); renderTrick(st, me); renderHand(st, me);
+    $('status').textContent = statusText(st, me);
+    const p = prev && prev.game;
+    if (p && prev.deal === room.deal && p.deck.length === st.deck.length + 1) {
+      const seat = st.hands.findIndex((h, i) => h.length > p.hands[i].length);
+      if (seat >= 0) fly(seat === me ? $('hand') : $('seat-' + seat), seat === me);
+    }
+  }
+
+  // Ce se întâmplă fără apăsare: strânsul levatei și mutările boților. Oricine de la masă le poate
+  // declanșa; numărul mutării (mv) garantează că se aplică o singură dată.
+  // ---------- Tabinet: masa ----------
+  const cardName = c => (TLABEL[c.r] || c.r) + SUIT_CH[c.s];
+  const selCard = st => (sel ? st.hands[seatOf(room)].find(c => c.id === sel) : null);
+  const takeCards = st => st.table.filter(c => take.has(c.id));
+
+  function tabLast(st, me) {
+    const l = st.last;
+    if (!l) return 'Pe masă sunt cele 4 cărți de început.';
+    const who = l.by === me ? 'Ai' : nameOf(l.by) + ' a';
+    if (!l.took.length) return `${who} pus ${cardName(l.card)} pe masă.`;
+    return `${who} luat ${l.took.map(cardName).join(', ')} cu ${cardName(l.card)}.` + (l.tabla ? ' Tablă!' : '');
+  }
+
+  function renderTab() {
+    const st = room.game, me = seatOf(room), mine = Engine.teamOf(st, me);
+    if (shownDeal !== room.deal) { shownDeal = room.deal; tabShown = new Set(); handShown = new Set(); }
+    if (selMv !== st.mv) { selMv = st.mv; sel = null; take = new Set(); }
+    const myTurn = room.status === 'playing' && st.phase === 'play' && st.turn === me;
+    if (!myTurn) { sel = null; take = new Set(); }
+
+    // Scor: punctele sigure de până acum; bonusul pentru cele mai multe cărți vine la final.
+    const live = Tab.live(st), box = $('score'), t = room.tally;
+    box.textContent = '';
+    box.classList.toggle('three', st.n === 3); box.classList.toggle('teams', st.n >= 4); box.classList.add('tabsc');
+    const line = k => [st.n >= 4 ? membersOf(st, k, me) : '', `${st.won[k].length} cărți · ${st.tabl[k]} ${st.tabl[k] === 1 ? 'tablă' : 'table'}`, room.target && t ? `total ${t.pts[k]}` : ''].filter(Boolean).join(' · ');
+    if (st.n === 3) for (let k = 0; k < 3; k++) { const s3 = (me + k) % 3; box.append(sideEl(teamLabel(st, s3, me), live[s3], 'you', line(s3))); }
+    else {
+      const mid = document.createElement('span'); mid.className = 'mid-note';
+      mid.textContent = room.target ? `până la ${room.target}` : '';
+      box.append(sideEl(teamLabel(st, mine, me), live[mine], 'you', line(mine)), mid, sideEl(teamLabel(st, 1 - mine, me), live[1 - mine], 'cpu', line(1 - mine)));
+    }
+    renderOpps(st, me);
+    renderStock(st, me);
+
+    // Cărțile de pe masă
+    const tb = $('trick');
+    tb.textContent = ''; tb.className = 'trick tabt';
+    if (!st.table.length) { const e = document.createElement('p'); e.className = 'trick-empty'; e.textContent = 'Masa e goală.'; tb.append(e); }
+    for (const c of st.table) {
+      const el = cardEl(c, 'button', true);
+      el.type = 'button';
+      el.disabled = !(myTurn && sel);
+      if (take.has(c.id)) { el.classList.add('pick'); el.setAttribute('aria-pressed', 'true'); } else el.setAttribute('aria-pressed', 'false');
+      if (!tabShown.has(c.id)) el.classList.add('enter-c');
+      el.addEventListener('click', () => { if (take.has(c.id)) take.delete(c.id); else take.add(c.id); renderTab(); });
+      tb.append(el);
+    }
+    tabShown = new Set(st.table.map(c => c.id));
+    $('pile-info').textContent = tabLast(st, me);
+
+    // Mâna mea
+    const hb = $('hand');
+    hb.textContent = ''; hb.classList.add('six'); hb.classList.remove('many');
+    const hand = st.hands[me].slice().sort((a, b) => a.r - b.r || a.s.localeCompare(b.s));
+    for (const c of hand) {
+      const el = cardEl(c, 'button', true);
+      el.type = 'button';
+      el.disabled = !myTurn;
+      if (!myTurn) el.classList.add('wait');
+      if (sel === c.id) { el.classList.add('sel'); el.setAttribute('aria-pressed', 'true'); } else el.setAttribute('aria-pressed', 'false');
+      if (!handShown.has(c.id)) el.classList.add('drawn');
+      el.addEventListener('click', () => {
+        if (sel === c.id) { sel = null; take = new Set(); } else { sel = c.id; take = new Set(Tab.bestCapture(st, c)); }   // propun cea mai bună luare
+        renderTab();
+      });
+      hb.append(el);
+    }
+    handShown = new Set(hand.map(c => c.id));
+
+    // Butoane și mesaj
+    const card = selCard(st), tk = takeCards(st), ok = !!card && tk.length > 0 && Tab.validTake(card, tk);
+    $('btn-pass').hidden = true;
+    $('btn-take').hidden = !(myTurn && card && tk.length);
+    $('btn-take').disabled = !ok;
+    $('btn-take').textContent = tk.length === 1 ? 'Ia cartea' : `Ia cele ${tk.length} cărți`;
+    $('btn-drop').hidden = !(myTurn && card);
+    let msg;
+    if (st.phase === 'over') msg = 'Tura s-a încheiat.';
+    else if (!myTurn) msg = `${nameOf(st.turn)} se gândește…`;
+    else if (!card) msg = 'E rândul tău. Alege o carte din mână.';
+    else if (!tk.length) msg = Tab.bestCapture(st, card).length ? `Cu ${cardName(card)} poți lua de pe masă. Atinge cărțile pe care le iei sau pune cartea jos.` : `Cu ${cardName(card)} nu poți lua nimic. Pune-o pe masă sau alege altă carte.`;
+    else if (ok) msg = `Iei ${tk.map(cardName).join(', ')} cu ${cardName(card)}.` + (tk.length === st.table.length ? ' Faci tablă!' : '') + ' Atinge cărțile de pe masă ca să schimbi.';
+    else msg = `Cărțile alese nu se pot lua cu ${cardName(card)}. Fiecare grupă trebuie să dea ${card.r === 1 ? '1 sau 11' : card.r}.`;
+    $('status').textContent = msg;
+  }
+
+  function tabPlay(withTake) {
+    if (!room || !isTab(room) || !room.game || !sel) return;
+    const me = seatOf(room), id = sel, ids = withTake ? [...take] : [];
+    move(room.game.mv, (s, r) => {
+      if (s.phase !== 'play' || s.turn !== me) return false;
+      try { Tab.play(s, id, ids); } catch (e) { return false; }
+      tabOver(s, r);
+    });
+  }
+
+  function showTabResult() {
+    const st = room.game, me = seatOf(room), sc = Tab.score(st), mine = Engine.teamOf(st, me), t = room.tally;
+    const tot = sc.map(x => x.total), top = Math.max(...tot), win = tot.map((x, i) => (x === top ? i : -1)).filter(i => i >= 0);
+    const order = sc.map((x, i) => i).sort((a, b) => (a === mine ? -1 : b === mine ? 1 : a - b));
+    const team = st.n >= 4, done = matchDone(room);
+    let title;
+    if (done) {
+      const champ = t.pts.indexOf(Math.max(...t.pts));
+      title = champ === mine ? (team ? 'Ați câștigat meciul' : 'Ai câștigat meciul') : (team ? 'Adversarii au câștigat meciul' : teamLabel(st, champ, me) + ' a câștigat meciul');
+    } else if (win.length > 1) title = 'Egal';
+    else if (win[0] === mine) title = team ? 'Ați câștigat tura' : 'Ai câștigat tura';
+    else title = team ? 'Adversarii au câștigat tura' : teamLabel(st, win[0], me) + ' a câștigat tura';
+    $('res-title').textContent = title;
+    $('res-score').textContent = order.map(k => tot[k]).join(' – ');
+    $('res-note').textContent = st.sweep && st.sweep.count ? `Cele ${st.sweep.count} cărți rămase pe masă au mers la ${st.sweep.to === me ? 'tine' : nameOf(st.sweep.to)}, care a luat ultimul.` : 'Nu a rămas nicio carte pe masă.';
+    $('res-tally').textContent = room.target
+      ? `Meci până la ${room.target} de puncte: ` + order.map(k => `${teamLabel(st, k, me)} ${t.pts[k]}`).join(', ') + '.'
+      : 'Ture până acum: ' + order.map(k => `${teamLabel(st, k, me)} ${t.w[k]}`).join(', ') + `, egaluri ${t.d}.`;
+
+    // De unde vin punctele
+    const wrap = $('res-break'), tbl = document.createElement('table');
+    const row = (tag, cells, parent) => { const tr = document.createElement('tr'); cells.forEach((x, i) => { const c = document.createElement(i === 0 && tag === 'td' ? 'th' : tag); if (i === 0) c.scope = tag === 'th' ? 'col' : 'row'; c.textContent = x; tr.append(c); }); parent.append(tr); };
+    const head = document.createElement('thead'), body = document.createElement('tbody');
+    row('th', ['', 'Cărți luate', 'Puncte din cărți', 'Table', 'Cele mai multe cărți', 'Total'], head);
+    for (const k of order) row('td', [teamLabel(st, k, me), sc[k].count, sc[k].cards, sc[k].tabl, sc[k].most ? '+3' : '0', sc[k].total], body);
+    tbl.append(head, body);
+    wrap.textContent = ''; wrap.append(tbl); wrap.hidden = false;
+    $('res-log-wrap').hidden = true;
+
+    $('btn-again').textContent = done ? 'Meci nou' : room.target ? 'Tura următoare' : 'Tură nouă';
+    $('btn-reshuffle').hidden = !team;
+    $('res-host').hidden = !isHost(room);
+    $('res-wait').hidden = isHost(room);
+    if ($('result').hidden) { $('result').hidden = false; if (isHost(room)) $('btn-again').focus(); }
+  }
+
+  function botMove(s, r) {
+    if (isTab(r)) { const m = Tab.aiMove(s, Math.random, r.botLevel === 'easy'); Tab.play(s, m.id, m.take); tabOver(s, r); return; }
+    if (s.phase === 'draw') { Engine.drawOne(s); return; }
+    const m = Engine.aiMove(s, Math.random, r.botLevel === 'easy');
+    if (m.type === 'pass') Engine.pass(s); else Engine.play(s, m.id);
+  }
+
+  function beep() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      const t = audio.currentTime;
+      [[660, 0], [880, .12]].forEach(([f, d]) => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.18, t + d + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + .16);
+        o.connect(g).connect(audio.destination); o.start(t + d); o.stop(t + d + .18);
+      });
+    } catch (e) { /* fără sunet pe acest dispozitiv */ }
+  }
+
+  function tickClock() {
+    const st = room && room.game;
+    if (!st || room.status !== 'playing' || !turnEnd) { $('clock').hidden = true; return; }
+    const left = Math.max(0, turnEnd - Date.now()), sec = Math.ceil(left / 1000), me = seatOf(room);
+    $('clock').hidden = false;
+    $('clock').classList.toggle('low', sec <= 10);
+    $('clock-fill').style.width = (100 * left / TURN) + '%';
+    $('clock-txt').textContent = st.turn === me ? `Mai ai ${sec} s` : `${nameOf(st.turn)}: ${sec} s`;
+  }
+
+  // Ce se întâmplă fără apăsare: strânsul levatei, mutările boților, tragerea automată și timpul limită.
+  // Oricine de la masă le poate declanșa; numărul mutării (mv) garantează că se aplică o singură dată.
+  function schedule() {
+    clearTimeout(timer);
+    const st = room.game, mv = st.mv, me = seatOf(room), wait = ms => (reduced ? Math.min(ms, 300) : ms);
+    const tab = isTab(room), playing = ['lead', 'respond', 'continue', 'draw', 'play'].includes(st.phase);
+    const human = playing && !room.players[st.turn].bot;
+    const key = room.deal + ':' + mv;
+
+    // Semnal când îmi vine rândul.
+    const autoDraw = !tab && st.phase === 'draw' && settings.auto;
+    if (human && st.turn === me && !autoDraw && notified !== key) {
+      notified = key;
+      if (prev && prev.game) {
+        if (settings.sound) beep();
+        if (settings.vibe && navigator.vibrate) { try { navigator.vibrate(120); } catch (e) { /* nimic */ } }
+      }
+    }
+
+    // Cronometrul de mutare, doar la mesele online.
+    if (human && room.online) {
+      if (turnKey !== key) { turnKey = key; turnEnd = Date.now() + TURN; }
+      if (!clockTimer) clockTimer = setInterval(tickClock, 250);
+      tickClock();
+    } else { turnKey = key; turnEnd = 0; clearInterval(clockTimer); clockTimer = null; $('clock').hidden = true; }
+
+    if (!tab && st.phase === 'resolve') {
+      timer = setTimeout(() => {
+        $('trick').classList.add(Engine.teamOf(st, st.winner) === Engine.teamOf(st, me) ? 'to-p' : 'to-c');
+        timer = setTimeout(() => move(mv, (s, r) => {
+          Engine.resolve(s);
+          if (s.phase === 'over') {
+            r.status = 'over';
+            const sc = Engine.score(s), top = Math.max(...sc), win = sc.map((x, i) => (x === top ? i : -1)).filter(i => i >= 0);
+            if (win.length === 1) r.tally.w[win[0]]++; else r.tally.d++;
+          }
+        }), 360);
+      }, wait(1100));
+      return;
+    }
+    if (!playing) return;
+    if (!human) { timer = setTimeout(() => move(mv, botMove), wait(tab ? 1500 : st.phase === 'draw' ? 520 : 950)); return; }
+    if (st.turn === me && autoDraw) { timer = setTimeout(() => move(mv, s => { if (s.phase !== 'draw' || s.turn !== me) return false; Engine.drawOne(s); }), wait(450)); return; }
+    // A trecut timpul: mutarea o face un bot. Cel în cauză acționează primul, ceilalți puțin după.
+    if (room.online) timer = setTimeout(() => move(mv, botMove), Math.max(0, turnEnd - Date.now()) + (st.turn === me ? 0 : 1500));
+  }
+
+  // ---------- Mesaje rapide ----------
+  function closeSay() { $('say-menu').hidden = true; $('btn-say').setAttribute('aria-expanded', 'false'); }
+
+  function bubble(target, text, who) {
+    if (!target) return;
+    const box = target.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'bubble';
+    el.textContent = text;
+    if (who) { const w = document.createElement('small'); w.textContent = who; el.prepend(w); }
+    el.style.left = Math.min(window.innerWidth - 110, Math.max(110, box.left + box.width / 2)) + 'px';
+    el.style.top = Math.max(8, box.top - 14) + 'px';
+    document.body.append(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function showSays(r) {
+    const list = r.say || [];
+    if (seenSay === null) { seenSay = r.sayN || 0; return; }     // la intrare nu repet mesajele vechi
+    const me = seatOf(r);
+    for (const m of list) {
+      if (m.n <= seenSay || !(m.k >= 0 && m.k < SAY.length)) continue;
+      const seat = r.players.findIndex(p => p.id === m.by);
+      if (seat < 0) continue;
+      bubble(seat === me ? $('hand') : $('seat-' + seat), SAY[m.k], seat === me ? 'tu' : r.players[seat].name);
+    }
+    seenSay = Math.max(seenSay, r.sayN || 0);
+  }
+
+  function showResult() {
+    if (isTab(room)) return showTabResult();
+    $('res-break').hidden = true;
+    const st = room.game, me = seatOf(room), sc = Engine.score(st), mine = Engine.teamOf(st, me);
+    const top = Math.max(...sc), win = sc.map((x, i) => (x === top ? i : -1)).filter(i => i >= 0);
+    const order = sc.map((x, i) => i).sort((a, b) => (a === mine ? -1 : b === mine ? 1 : a - b));
+    const team = st.n >= 4, t = room.tally, done = matchDone(room);
+    let title, note;
+    if (win.length > 1) { title = 'Egal'; note = 'Punctele s-au împărțit la egalitate.'; }
+    else if (win[0] === mine) { title = team ? 'Ați câștigat' : 'Ai câștigat'; note = team ? 'Echipa ta a strâns cei mai mulți zeci și ași.' : 'Ai strâns cei mai mulți zeci și ași.'; }
+    else { title = team ? 'Au câștigat adversarii' : 'A câștigat ' + teamLabel(st, win[0], me); note = team ? 'Adversarii au strâns mai mulți zeci și ași.' : teamLabel(st, win[0], me) + ' a strâns cei mai mulți zeci și ași.'; }
+    if (done) {
+      const champ = t.w.indexOf(Math.max(...t.w));
+      title = champ === mine ? (team ? 'Ați câștigat meciul' : 'Ai câștigat meciul') : (team ? 'Adversarii au câștigat meciul' : teamLabel(st, champ, me) + ' a câștigat meciul');
+      note += ` Meciul s-a încheiat la ${room.target} partide câștigate.`;
+    }
+    $('res-title').textContent = title;
+    $('res-score').textContent = order.map(k => sc[k]).join(' – ');
+    $('res-note').textContent = note;
+    $('res-tally').textContent = (room.target ? `Meci până la ${room.target}: ` : 'Partide până acum: ') + order.map(k => `${teamLabel(st, k, me)} ${t.w[k]}`).join(', ') + `, egaluri ${t.d}.`;
+
+    // Cine a luat fiecare 10 și fiecare As.
+    const log = $('res-log');
+    log.textContent = '';
+    for (const l of st.log || []) {
+      const li = document.createElement('li');
+      if (team) li.className = Engine.teamOf(st, l.w) === mine ? 'mate' : 'foe';
+      const c = document.createElement('b');
+      c.textContent = LABEL[l.c.r] + SUIT_CH[l.c.s];
+      if (l.c.s === 'h' || l.c.s === 'd') c.className = 'red';
+      const who = seat => (seat === me ? 'tine' : nameOf(seat));
+      li.append(c, ` în levata ${l.t}: dat de ${who(l.by)}, luat de ${who(l.w)}`);
+      log.append(li);
+    }
+    $('res-log-wrap').hidden = !(st.log && st.log.length);
+
+    $('btn-again').textContent = done ? 'Meci nou' : room.target ? 'Partida următoare' : 'Partidă nouă';
+    $('btn-reshuffle').hidden = !team;
+    $('res-host').hidden = !isHost(room);
+    $('res-wait').hidden = isHost(room);
+    if ($('result').hidden) { $('result').hidden = false; $('res-log-wrap').open = false; const b = $('btn-again'); if (isHost(room)) b.focus(); }
+  }
+
+  // ---------- Butoane ----------
+  function openSheet(id) { lastFocus = document.activeElement; $(id).hidden = false; const b = $(id).querySelector('button'); if (b) b.focus(); }
+  function closeSheet(id) { $(id).hidden = true; if (lastFocus && document.contains(lastFocus) && lastFocus.focus) lastFocus.focus(); }
+
+  $('btn-solo').addEventListener('click', playSolo);
+  $('btn-create').addEventListener('click', createTable);
+  $('btn-join').addEventListener('click', () => joinTable($('code').value));
+  $('code').addEventListener('keydown', e => { if (e.key === 'Enter') joinTable($('code').value); });
+  function resetLeave() { clearTimeout(leaveArm); leaveArm = null; $('btn-leave').textContent = 'Ieși'; }
+  $('btn-leave').addEventListener('click', () => {
+    const risky = room && (room.status === 'playing' || (room.online && room.status === 'lobby'));
+    if (!risky || leaveArm) { resetLeave(); leave(); return; }
+    $('btn-leave').textContent = 'Sigur? Apasă iar';
+    leaveArm = setTimeout(resetLeave, 3000);
+  });
+  $('btn-res-leave').addEventListener('click', () => leave());
+  $('opt-target').addEventListener('change', () => { const v = Number($('opt-target').value) || 0; act(r => { if (r.status !== 'lobby' || !isHost(r)) return false; r.target = v; r.tally = null; }); });
+  $('opt-mode').addEventListener('change', () => { const v = $('opt-mode').value === 'chaos' ? 'chaos' : 'clasic'; act(r => { if (r.status !== 'lobby' || !isHost(r)) return false; r.mode = v; }); });
+  $('opt-bots').addEventListener('change', () => { const v = $('opt-bots').value === 'easy' ? 'easy' : 'normal'; act(r => { if (r.status !== 'lobby' || !isHost(r)) return false; r.botLevel = v; }); });
+  $('btn-reshuffle').addEventListener('click', () => act(r => {
+    if (r.status !== 'over' || !isHost(r)) return false;
+    for (let i = r.players.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r.players[i], r.players[j]] = [r.players[j], r.players[i]]; }
+    r.tally = null;                                   // echipe noi, scor de la zero
+    return startDeal(r);
+  }));
+  SAY.forEach((txt, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = txt;
+    b.addEventListener('click', () => {
+      closeSay();
+      act(r => { r.sayN = (r.sayN || 0) + 1; (r.say = r.say || []).push({ n: r.sayN, by: pid, k }); if (r.say.length > 6) r.say.shift(); });
+    });
+    $('say-menu').append(b);
+  });
+  $('btn-say').addEventListener('click', () => { const open = $('say-menu').hidden; $('say-menu').hidden = !open; $('btn-say').setAttribute('aria-expanded', String(open)); });
+  document.addEventListener('click', e => { if (!$('say-wrap').contains(e.target)) closeSay(); });
+  const saveSettings = () => store.set('septica-set', JSON.stringify(settings));
+  [['set-auto', 'auto'], ['set-sound', 'sound'], ['set-vibe', 'vibe']].forEach(([id, k]) => {
+    $(id).checked = !!settings[k];
+    $(id).addEventListener('change', () => {
+      settings[k] = $(id).checked; saveSettings();
+      if (k === 'sound' && settings.sound) beep();
+      if (room && room.game && room.status === 'playing') { if (isTab(room)) renderTab(); else renderGame(); schedule(); }
+    });
+  });
+  $('btn-settings').addEventListener('click', () => openSheet('settings'));
+  $('btn-settings-close').addEventListener('click', () => closeSheet('settings'));
+  $('settings').addEventListener('click', e => { if (e.target === $('settings')) closeSheet('settings'); });
+  $('btn-bot').addEventListener('click', () => act(r => (r.status === 'lobby' ? addBot(r) : false)));
+  $('btn-shuffle').addEventListener('click', () => act(r => {
+    if (r.status !== 'lobby') return false;
+    for (let i = r.players.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r.players[i], r.players[j]] = [r.players[j], r.players[i]]; }
+  }));
+  $('btn-start').addEventListener('click', () => act(r => (r.status === 'lobby' && isHost(r) ? startDeal(r) : false)));
+  $('btn-again').addEventListener('click', () => act(r => (r.status === 'over' && isHost(r) ? startDeal(r) : false)));
+  $('btn-tolobby').addEventListener('click', () => act(r => { if (r.status !== 'over' || !isHost(r)) return false; r.status = 'lobby'; r.game = null; r.tally = null; }));
+  $('btn-copy').addEventListener('click', () => {
+    const link = $('lobby-link'), b = $('btn-copy');
+    const done = ok => { b.textContent = ok ? 'Copiat' : 'Copiază de mai sus'; setTimeout(() => { b.textContent = 'Copiază linkul'; }, 2000); };
+    link.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link.value).then(() => done(true), () => done(false));
+    else done(false);
+  });
+  $('stock').addEventListener('click', () => {
+    if (!room || !room.game || isTab(room)) return;
+    const me = seatOf(room);
+    move(room.game.mv, s => { if (s.phase !== 'draw' || s.turn !== me) return false; Engine.drawOne(s); });
+  });
+  $('btn-pass').addEventListener('click', () => {
+    if (!room || !room.game) return;
+    const me = seatOf(room);
+    move(room.game.mv, s => { if (s.phase !== 'continue' || s.turn !== me) return false; Engine.pass(s); });
+  });
+  $('btn-closed').addEventListener('click', () => leave());
+  $('btn-take').addEventListener('click', () => tabPlay(true));
+  $('btn-drop').addEventListener('click', () => tabPlay(false));
+  for (const k of ['septica', 'tabinet']) $('pick-' + k).addEventListener('click', () => { kind = k; store.set('septica-joc', k); showKind(k); });
+  $('btn-rules').addEventListener('click', () => openSheet('rules'));
+  $('btn-rules-close').addEventListener('click', () => closeSheet('rules'));
+  $('rules').addEventListener('click', e => { if (e.target === $('rules')) closeSheet('rules'); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('rules').hidden) return closeSheet('rules');
+    if (e.key === 'Escape' && !$('settings').hidden) return closeSheet('settings');
+    if (e.key === 'Escape') closeSay();
+    if ($('game').hidden || !$('rules').hidden || !$('result').hidden || !$('settings').hidden) return;
+    if (e.key >= '1' && e.key <= '6' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const el = $('hand').querySelectorAll('.card')[Number(e.key) - 1];
+      if (el && !el.disabled) el.click();
+    }
+  });
+
+  // ---------- Pornire ----------
+  $('name').value = store.get('septica-nume') || '';
+  if (!onlineReady) {
+    $('btn-create').disabled = true; $('btn-join').disabled = true; $('code').disabled = true;
+    $('online-note').hidden = false;
+  }
+  show('home'); showKind(kind);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  const invited = (params.get('masa') || '').toUpperCase(), lastTable = store.get('septica-masa') || '';
+  if (invited && onlineReady) {
+    $('code').value = invited;
+    if ($('name').value) joinTable(invited); else fail('Scrie-ți numele, apoi apasă „Intră la masă”.');
+  } else if (lastTable && onlineReady && $('name').value) {
+    joinTable(lastTable, true);      // revin la masa de la care am ieșit fără să vreau
+  }
+})();
+
+</script>
+</body>
+</html>

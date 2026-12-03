@@ -1,0 +1,25 @@
+# Python / Node
+__pycache__/
+*.pyc
+node_modules/
+
+# Playwright / test output
+test-results/
+playwright-report/
+*.png.tmp
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Archives
+*.zip

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#112f4b">
+<title>Șeptică</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&family=Yeseva+One&display=swap" rel="stylesheet">
+<style>/*CSS*/</style>
+</head>
+<body>
+<!--SVG-->
+<div class="app">
+  <header class="bar">
+    <h1 class="mark" id="mark">Șeptică</h1>
+    <div class="bar-actions">
+      <button type="button" class="ghost" id="btn-rules">Reguli</button>
+      <button type="button" class="ghost" id="btn-settings">Setări</button>
+      <button type="button" class="ghost" id="btn-leave" hidden>Ieși</button>
+    </div>
+  </header>
+  <div class="stitch" aria-hidden="true"></div>
+
+  <main class="screen form" id="home">
+    <div class="box">
+      <div class="pick" role="radiogroup" aria-label="Alege jocul">
+        <button type="button" role="radio" aria-checked="true" id="pick-septica">Șeptică</button>
+        <button type="button" role="radio" aria-checked="false" id="pick-tabinet">Tabinet</button>
+      </div>
+      <label class="field" for="name">Numele tău
+        <input id="name" type="text" maxlength="14" autocomplete="nickname" placeholder="ex. Andrei">
+      </label>
+      <button type="button" class="primary wide" id="btn-solo">Joacă cu boți</button>
+      <div class="sep"><span>sau cu prietenii</span></div>
+      <button type="button" class="primary wide alt" id="btn-create">Creează o masă</button>
+      <div class="join">
+        <label class="field" for="code">Codul mesei
+          <input id="code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+        </label>
+        <button type="button" class="ghost" id="btn-join">Intră la masă</button>
+      </div>
+      <p class="note" id="online-note" hidden>Jocul online nu e încă activat pe acest site. Poți juca deocamdată cu boți.</p>
+      <p class="err" id="home-err" role="alert"></p>
+    </div>
+  </main>
+
+  <main class="screen form" id="lobby" hidden>
+    <div class="box">
+      <div id="lobby-online">
+        <p class="eyebrow">Codul mesei</p>
+        <p class="code" id="lobby-code">ABCD</p>
+        <div class="share">
+          <label class="sr" for="lobby-link">Linkul mesei</label>
+          <input id="lobby-link" type="text" readonly>
+          <button type="button" class="ghost" id="btn-copy">Copiază linkul</button>
+        </div>
+      </div>
+      <p class="eyebrow" id="lobby-count">Jucători</p>
+      <ol class="players" id="lobby-players"></ol>
+      <p class="note" id="lobby-info"></p>
+      <div class="opts">
+        <label class="field" for="opt-target">Meci
+          <select id="opt-target"></select>
+        </label>
+        <label class="field" for="opt-mode" id="opt-mode-wrap">Mod
+          <select id="opt-mode">
+            <option value="clasic">Clasic</option>
+            <option value="chaos">Chaos</option>
+          </select>
+        </label>
+        <label class="field" for="opt-bots">Boți
+          <select id="opt-bots">
+            <option value="normal">Normali</option>
+            <option value="easy">Ușori</option>
+          </select>
+        </label>
+      </div>
+      <div class="host-actions" id="host-actions">
+        <button type="button" class="ghost" id="btn-bot">Adaugă un bot</button>
+        <button type="button" class="ghost" id="btn-shuffle">Amestecă locurile</button>
+        <button type="button" class="primary wide" id="btn-start">Începe jocul</button>
+      </div>
+      <p class="note" id="lobby-wait" hidden>Gazda pornește jocul când sunteți toți.</p>
+    </div>
+  </main>
+
+  <main class="screen" id="game" hidden>
+    <section class="score" id="score" aria-label="Scor"></section>
+    <section class="opps" id="opps" aria-label="Ceilalți jucători"></section>
+    <section class="table" aria-label="Masa">
+      <button type="button" class="stock" id="stock" disabled>
+        <span class="back"></span>
+        <span class="count"><span id="stock-n">24</span></span>
+        <span class="lbl" id="stock-lbl">în pachet</span>
+      </button>
+      <div class="trick" id="trick"></div>
+      <p class="pile-info" id="pile-info"></p>
+    </section>
+    <p class="away" id="away" role="alert" hidden></p>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="clock" id="clock" hidden><span class="clock-bar"><span id="clock-fill"></span></span><span class="clock-txt" id="clock-txt"></span></div>
+    <section class="hand-wrap" aria-label="Mâna ta">
+      <div class="hand" id="hand"></div>
+      <div class="actions">
+        <div class="say" id="say-wrap" hidden>
+          <button type="button" class="ghost" id="btn-say" aria-expanded="false" aria-controls="say-menu">Mesaj</button>
+          <div class="say-menu" id="say-menu" hidden></div>
+        </div>
+        <button type="button" class="primary" id="btn-pass" hidden>Ia levata</button>
+        <button type="button" class="primary" id="btn-take" hidden>Ia cărțile</button>
+        <button type="button" class="ghost" id="btn-drop" hidden>Pune pe masă</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="sheet" id="rules" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="stitch" aria-hidden="true"></div>
+    <div class="panel-body">
+      <h2 id="rules-title">Cum se joacă</h2>
+      <div id="rules-tabinet" hidden>
+        <ol>
+          <li>Se joacă în 2, 3 sau 4, cu 52 de cărți. Pe masă stau 4 cărți la vedere și fiecare primește 6. Când se termină, se mai împart câte 6, până se golește pachetul.</li>
+          <li>La rândul tău joci o carte. Cu ea poți lua de pe masă o carte de aceeași valoare sau mai multe cărți care adunate dau valoarea ei.</li>
+          <li>Valori: de la 2 la 10 cât scrie pe carte, valetul 12, dama 13, regele 14, asul 1 sau 11, cum îți convine.</li>
+          <li>Poți lua mai multe grupe deodată, dar o carte intră într-o singură grupă. Cu un 9 iei, de exemplu, 4+5 și 2+7.</li>
+          <li>Dacă nu iei nimic, cartea ta rămâne pe masă. Nu ești obligat să iei.</li>
+          <li>Dacă iei toate cărțile de pe masă, ai făcut tablă: 1 punct în plus.</li>
+          <li>La final, cărțile rămase pe masă merg la ultimul care a luat.</li>
+        </ol>
+        <p><strong>Puncte:</strong> fiecare as, rege, damă, valet și 10 valorează 1 punct. 10 de romb valorează 2, iar 2 de treflă 1. Cine are cele mai multe cărți primește 3 puncte, iar la egalitate nu le ia nimeni. Fiecare tablă: 1 punct.</p>
+        <p><strong>În 4</strong> se joacă 2 contra 2. În 3 joacă fiecare pentru el, iar la ultima împărțire primiți câte 4 cărți.</p>
+      </div>
+      <div id="rules-septica">
+      <ol>
+        <li>Se joacă în 2, 3, 4 sau 6, cu cărțile de la 7 la As. Fiecare primește 4 cărți.</li>
+        <li>Cine deschide pune orice carte. Ceilalți răspund pe rând cu orice carte.</li>
+        <li>Tai dacă pui o carte de aceeași valoare cu prima carte din levată sau un 7.</li>
+        <li>După ce au pus toți câte o carte, cel care a deschis poate continua cu o carte care taie. Atunci toți mai pun câte una.</li>
+        <li>Levata o ia cel care a tăiat ultimul. Dacă nimeni n-a tăiat, o ia cel care a deschis.</li>
+        <li>După levată trageți pe rând câte o carte, până la 4 în mână. Câștigătorul levatei trage primul și deschide levata următoare. Tragi apăsând pe pachet.</li>
+        <li>Fiecare 10 și fiecare As valorează 1 punct, 8 în total. Câștigă cine strânge mai multe.</li>
+      </ol>
+      <p><strong>În 3 și în 6</strong> se scot doi optari și rămân 30 de cărți. Cei doi optari rămași taie la fel ca șeptarii.</p>
+      <p><strong>În 4</strong> se joacă 2 contra 2, iar <strong>în 6</strong> se joacă 3 contra 3. Coechipierii stau din doi în doi la masă. În 5 nu se joacă.</p>
+      <p><strong>Modul Chaos:</strong> toate cărțile se împart de la început, oricâți jucători ar fi, și nu se mai trage din pachet. Restul regulilor rămân la fel.</p>
+      </div>
+      <p class="fine">La mesele online ai 30 de secunde pentru fiecare mutare. Dacă trece timpul, joacă un bot mutarea aceea în locul tău.</p>
+      <div class="panel-actions"><button type="button" class="primary" id="btn-rules-close">Am înțeles</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="settings" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="set-title">
+    <div class="stitch" aria-hidden="true"></div>
+    <div class="panel-body">
+      <h2 id="set-title">Setări</h2>
+      <label class="check" for="set-auto"><input type="checkbox" id="set-auto"> <span>Trage cărțile automat<small>Nu mai apeși pe pachet după fiecare levată.</small></span></label>
+      <label class="check" for="set-sound"><input type="checkbox" id="set-sound"> <span>Sunet când e rândul tău</span></label>
+      <label class="check" for="set-vibe"><input type="checkbox" id="set-vibe"> <span>Vibrație când e rândul tău<small>Merge doar pe telefoanele care permit asta.</small></span></label>
+      <p class="fine">Setările sunt doar ale tale și rămân pe acest dispozitiv.</p>
+      <div class="panel-actions"><button type="button" class="primary" id="btn-settings-close">Gata</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="closed" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="closed-title">
+    <div class="stitch" aria-hidden="true"></div>
+    <div class="panel-body">
+      <h2 id="closed-title">Jocul s-a închis</h2>
+      <p id="closed-note"></p>
+      <div class="panel-actions"><button type="button" class="primary" id="btn-closed">Înapoi la început</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="result" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="res-title">
+    <div class="stitch" aria-hidden="true"></div>
+    <div class="panel-body">
+      <h2 id="res-title">Partida s-a încheiat</h2>
+      <p class="big" id="res-score">0 – 0</p>
+      <p id="res-note"></p>
+      <p class="fine" id="res-tally"></p>
+      <div class="brk" id="res-break" hidden></div>
+      <details class="log" id="res-log-wrap">
+        <summary>Cine a luat punctele</summary>
+        <ol id="res-log"></ol>
+      </details>
+      <div class="panel-actions" id="res-host">
+        <button type="button" class="primary" id="btn-again">Partidă nouă</button>
+        <button type="button" class="ghost" id="btn-reshuffle">Amestecă echipele</button>
+        <button type="button" class="ghost" id="btn-tolobby">Schimbă jucătorii</button>
+      </div>
+      <p class="fine" id="res-wait" hidden>Gazda pornește partida următoare.</p>
+      <div class="panel-actions"><button type="button" class="ghost" id="btn-res-leave">Ieși de la masă</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Configurația Firebase pentru jocul online.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAN4dIKwMPhoDuu3gftroVMFhopDk4gnQ8",
+  authDomain: "septica-ee0da.firebaseapp.com",
+  databaseURL: "https://septica-ee0da-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "septica-ee0da",
+  storageBucket: "septica-ee0da.firebasestorage.app",
+  messagingSenderId: "401343560093",
+  appId: "1:401343560093:web:8259432d211863d9085774"
+};
+</script>
+<script>
+/*ENGINE*/
+/*UI*/
+</script>
+</body>
+</html>
